@@ -7,7 +7,11 @@ choose. It is remembered per character.
 
 ## Install
 
-Needs Windows and [Ashita v4](https://www.ashitaxi.com/).
+Needs [Ashita v4](https://www.ashitaxi.com/).
+
+**Linux, Steam Deck and macOS:** it's plain Lua with nothing Windows-only, so it should work wherever Ashita v4
+runs, including under Wine, Proton or CrossOver. It hasn't been tested there yet; if you try it, please say how it
+went in an [issue](https://github.com/petreman/imguiscale/issues).
 
 1. Download `imguiscale-<version>.zip` from the [releases](https://github.com/petreman/imguiscale/releases).
 2. Extract it into your Ashita folder (the one with `addons` and `scripts` in it): it lands in `addons\imguiscale`.
