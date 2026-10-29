@@ -1,35 +1,59 @@
 # imguiscale
 
-Makes Ashita v4's windows readable on high-resolution screens. Ashita draws its own windows and every addon's
-settings window at a fixed small size, so on a 4K screen, or any screen with Windows' display scaling turned up, they
-come out tiny next to everything else. imguiscale scales all of them, text and layout together, by one factor you
-choose. It is remembered per character.
+Makes Ashita's windows, and every addon's settings window, readable on high-resolution screens.
+
+## What you get
+
+- Ashita's own windows and all addon windows scaled up together, text and layout alike
+- One size you choose, remembered per character
+- Everything back to normal size when you unload it
+
+## Requirements
+
+- [Ashita v4](https://www.ashitaxi.com/)
 
 ## Install
 
-Needs [Ashita v4](https://www.ashitaxi.com/).
+1. Download `imguiscale-<version>.zip` from [Releases](https://github.com/petreman/imguiscale/releases) (not the
+   green Code button).
+2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
+   `HorizonXI\Game`). It lands in `addons\imguiscale`.
+3. In game: `/addon load imguiscale`. To load it every time, add that line to your Ashita script.
 
-**Linux, Steam Deck and macOS:** it's plain Lua with nothing Windows-only, so it should work wherever Ashita v4
-runs, including under Wine, Proton or CrossOver. It hasn't been tested there yet; if you try it, please say how it
-went in an [issue](https://github.com/petreman/imguiscale/issues).
+## Update
 
-1. Download `imguiscale-<version>.zip` from the [releases](https://github.com/petreman/imguiscale/releases).
-2. Extract it into your Ashita folder (the one with `addons` and `scripts` in it): it lands in `addons\imguiscale`.
-3. In game, `/addon load imguiscale`, or put that line in your Ashita script to load it at start-up.
+Extract the new zip over your `addons\imguiscale` folder, then `/addon reload imguiscale`. Your size is kept (in
+`ashita\config\addons\imguiscale`).
 
-## Commands
+## Use
 
 | Command | What it does |
 |---|---|
-| `/imguiscale` | Shows the current scale |
-| `/imguiscale <n>` | Sets the scale, from 0.5 to 6 (2.5 to start with; 2 to 3 suits a 4K screen) |
-| `/imguiscale +` / `-` | Steps the scale up or down by 0.25 |
-| `/imguiscale reset` | Puts the scale back to 1 (normal size) |
+| `/imguiscale` | Shows the current size |
+| `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
+| `/imguiscale +` / `-` | One step bigger or smaller (0.25) |
+| `/imguiscale reset` | Normal size (1) |
 
-Unloading the addon puts every window back to its normal size.
+## Troubleshooting
 
-How it works and how to build it yourself: [TECHNICAL.md](TECHNICAL.md).
+- **Nothing happens after `/addon load imguiscale`:** check the folder is `addons\imguiscale` (not
+  `addons\imguiscale\imguiscale` or `addons\imguiscale-main`).
+- **A problem to report:** open an [issue](https://github.com/petreman/imguiscale/issues) with your imguiscale and
+  Ashita versions and the size you use.
 
-## Licence
+## Uninstall
 
-MIT (see [LICENSE](LICENSE)).
+`/addon unload imguiscale`, delete `addons\imguiscale`, and remove the line from your Ashita script.
+
+## Good to know
+
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
+  in this order:
+  `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
+- Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
+- Linux/Wine: untested; reports welcome.
+
+## Credits and licence
+
+MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the author.
+How it works and how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

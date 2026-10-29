@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks the Lua, then packs build/release/imguiscale-<version>.zip for a GitHub release:
-#   addons/imguiscale/imguiscale.lua, LICENSE, README.md, TECHNICAL.md
+#   addons/imguiscale/imguiscale.lua, LICENSE, README.md, TECHNICAL.md, CHANGELOG.md
 # Extracted into an Ashita v4 folder, it lands in addons\imguiscale.
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,7 +19,7 @@ py=; for p in python3 python; do "$p" -c '' 2>/dev/null && { py=$p; break; }; do
 import sys, zipfile
 root, ver = sys.argv[1:]
 with zipfile.ZipFile(f'{root}/build/release/imguiscale-{ver}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-    for src, name in (('addon/imguiscale/imguiscale.lua', 'imguiscale.lua'), ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('TECHNICAL.md', 'TECHNICAL.md')):
+    for src, name in (('addon/imguiscale/imguiscale.lua', 'imguiscale.lua'), ('LICENSE', 'LICENSE'), ('README.md', 'README.md'), ('TECHNICAL.md', 'TECHNICAL.md'), ('CHANGELOG.md', 'CHANGELOG.md')):
         z.write(f'{root}/{src}', f'addons/imguiscale/{name}')
 EOF
 echo "packed build/release/imguiscale-$ver.zip"
