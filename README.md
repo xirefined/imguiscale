@@ -23,6 +23,8 @@ went in an [issue](https://github.com/petreman/imguiscale/issues).
 |---|---|
 | `/imguiscale` | Shows the current scale |
 | `/imguiscale <n>` | Sets the scale, from 0.5 to 6 (2.5 to start with; 2 to 3 suits a 4K screen) |
+| `/imguiscale +` / `-` | Steps the scale up or down by 0.25 |
+| `/imguiscale reset` | Puts the scale back to 1 (normal size) |
 
 Unloading the addon puts every window back to its normal size.
 

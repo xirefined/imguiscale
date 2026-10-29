@@ -7,9 +7,15 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 lua="$root/addon/imguiscale/imguiscale.lua"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$lua")"
 [ -n "$ver" ] || { echo "no addon.version in $lua"; exit 1; }
-luajit -e "assert(loadfile([[$lua]]))"
+# LuaJIT from the PATH, else in WSL (as install.ps1 does), run from the addon's folder so the path needs no translating.
+if command -v luajit >/dev/null; then lj=(luajit); elif command -v wsl >/dev/null; then lj=(wsl -e luajit);
+else echo "no LuaJIT to check the Lua: install luajit, or WSL with luajit in it"; exit 1; fi
+(cd "$(dirname "$lua")" && "${lj[@]}" -e "assert(loadfile([[imguiscale.lua]]))") || { echo "syntax error in imguiscale.lua"; exit 1; }
 mkdir -p "$root/build/release"
-python3 - "$root" "$ver" <<'EOF'
+# python3, else python (on Windows python3 can be the Store's stub, which runs nothing).
+py=; for p in python3 python; do "$p" -c '' 2>/dev/null && { py=$p; break; }; done
+[ -n "$py" ] || { echo "no Python to pack the zip"; exit 1; }
+"$py" - "$root" "$ver" <<'EOF'
 import sys, zipfile
 root, ver = sys.argv[1:]
 with zipfile.ZipFile(f'{root}/build/release/imguiscale-{ver}.zip', 'w', zipfile.ZIP_DEFLATED) as z:

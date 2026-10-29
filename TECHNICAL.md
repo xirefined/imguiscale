@@ -4,9 +4,12 @@ How it scales, and how to build and release it. For installing and using imguisc
 
 ## How it scales
 
-Fonts are scaled through ImGui's `FontScaleDpi`, spacing and sizes through `ScaleAllSizes` when Ashita exposes it
-(otherwise only the text scales; `/imguiscale` says so). Each change scales the sizes by the ratio to the scale
-applied before, so setting a new scale never compounds. Unloading the addon puts both back. The scale is saved with
+Fonts are scaled through ImGui's `FontScaleDpi` (`FontGlobalScale` on an ImGui older than 1.92), spacing and sizes
+through `ScaleAllSizes` when Ashita exposes it (otherwise only the text scales; `/imguiscale` says so).
+`ScaleAllSizes` rounds each size down to whole pixels, so scaling by the ratio to the last scale would wear them down
+a little with every change. Instead imguiscale copies every size it touches at load, and each change puts the copy
+back and scales it once. Unloading the addon puts both back exactly. (Another addon that changes ImGui sizes after
+imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`).
 
 It was uiscale, a local addon, until 1.1; uiscale's saved settings carry over by copying `config\addons\uiscale` to

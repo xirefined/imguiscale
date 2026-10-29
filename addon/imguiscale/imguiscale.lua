@@ -5,14 +5,17 @@
 *
 *   /imguiscale          shows the current scale
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character; e.g. /imguiscale 2.5
+*   /imguiscale + | -    steps it by 0.25
+*   /imguiscale reset    back to 1
 *
-* Fonts: ImGui's FontScaleDpi. Spacing and sizes: ImGui's ScaleAllSizes, when Ashita exposes it
-* (otherwise only the text scales). Unloading the addon puts both back.
+* Fonts: ImGui's FontScaleDpi (or FontGlobalScale on an older ImGui). Spacing and sizes: ImGui's ScaleAllSizes,
+* when Ashita exposes it (otherwise only the text scales), always from a copy of the sizes taken at load, since
+* ImGui rounds each scaled size down to whole pixels. Unloading the addon puts both back.
 --]]
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.1';
+addon.version   = '1.2';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -23,30 +26,106 @@ local settings  = require 'settings';
 local style     = imgui.GetStyle();
 
 local defaults = T{ scale = 2.5, };
-local state = T{ settings = nil, applied = 1.0, baseFont = nil, sizes = true, };
+local state = T{ settings = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
+
+-- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped.
+local fields = T{
+    'WindowPadding', 'WindowRounding', 'WindowMinSize', 'WindowBorderHoverPadding', 'ChildRounding',
+    'PopupRounding', 'FramePadding', 'FrameRounding', 'ItemSpacing', 'ItemInnerSpacing', 'CellPadding',
+    'TouchExtraPadding', 'IndentSpacing', 'ColumnsMinSpacing', 'ScrollbarSize', 'ScrollbarRounding',
+    'ScrollbarPadding', 'GrabMinSize', 'GrabRounding', 'LogSliderDeadzone', 'ImageRounding', 'TabRounding',
+    'TabMinWidthBase', 'TabMinWidthShrink', 'TabMinWidthForCloseButton', 'TabCloseButtonMinWidthSelected',
+    'TabCloseButtonMinWidthUnselected', 'TabBarOverlineSize', 'TreeLinesRounding', 'DragDropTargetRounding',
+    'DragDropTargetPadding', 'ColorMarkerSize', 'SeparatorTextPadding', 'DockingSeparatorSize',
+    'DisplayWindowPadding', 'DisplaySafeAreaPadding', 'MouseCursorScale',
+};
+
+-- The font scale: FontScaleDpi (ImGui 1.92+), else the IO's FontGlobalScale, else none (font = false).
+local function font_target()
+    local ok, v = pcall(function () return style.FontScaleDpi; end);
+    if (ok and type(v) == 'number') then
+        return T{ base = v, set = function (x) style.FontScaleDpi = x; end, };
+    end
+    local io;
+    ok, io = pcall(imgui.GetIO);
+    if (ok and io ~= nil) then
+        ok, v = pcall(function () return io.FontGlobalScale; end);
+        if (ok and type(v) == 'number') then
+            return T{ base = v, set = function (x) io.FontGlobalScale = x; end, };
+        end
+    end
+    return false;
+end
+
+-- Copies the style's sizes (numbers, and ImVec2s as { x, y }).
+local function copy_sizes()
+    local t = T{};
+    fields:each(function (k)
+        local ok, v = pcall(function () return style[k]; end);
+        if (not ok or v == nil) then return; end
+        if (type(v) == 'number') then
+            t[k] = v;
+        else
+            local ok2, x, y = pcall(function () return v.x, v.y; end);
+            if (ok2 and type(x) == 'number' and type(y) == 'number') then t[k] = T{ x, y, }; end
+        end
+    end);
+    return t;
+end
+
+local function restore_sizes()
+    state.base:each(function (v, k)
+        pcall(function ()
+            if (type(v) == 'number') then
+                style[k] = v;
+            else
+                style[k].x = v[1];
+                style[k].y = v[2];
+            end
+        end);
+    end);
+end
 
 local function apply(f)
-    if (state.baseFont == nil) then state.baseFont = style.FontScaleDpi; end
-    style.FontScaleDpi = state.baseFont * f;
-    local rel = f / state.applied;
-    if (state.sizes and rel ~= 1.0) then
-        local ok = pcall(function () style:ScaleAllSizes(rel); end);
-        if (not ok) then state.sizes = false; end
+    if (state.font == nil) then state.font = font_target(); end
+    if (state.font) then pcall(state.font.set, state.font.base * f); end
+    if (state.base == nil) then state.base = copy_sizes(); end
+    if (state.sizes) then
+        restore_sizes();
+        if (f ~= 1.0) then
+            local ok = pcall(function () style:ScaleAllSizes(f); end);
+            if (not ok) then state.sizes = false; restore_sizes(); end
+        end
     end
     state.applied = f;
+end
+
+-- A scale from anywhere (settings file, command): a number, not NaN, clamped to 0.5-6; nil when it is not one.
+local function valid(v)
+    local n = tonumber(v);
+    if (n == nil or n ~= n) then return nil; end
+    return math.max(0.5, math.min(6.0, n));
+end
+
+-- Sets, applies and (unless told not to) saves the scale.
+local function set_scale(n, nosave)
+    state.settings.scale = n;
+    apply(n);
+    if (not nosave) then settings.save(); end
 end
 
 settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
-        apply(s.scale);
+        set_scale(valid(s.scale) or defaults.scale, true);
     end
     settings.save();
 end);
 
 ashita.events.register('load', 'load_cb', function ()
     state.settings = settings.load(defaults);
-    apply(state.settings.scale);
+    local n = valid(state.settings.scale);
+    set_scale(n or defaults.scale, n ~= nil);
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
@@ -57,15 +136,18 @@ ashita.events.register('command', 'command_cb', function (e)
     local args = e.command:args();
     if (#args == 0 or args[1]:lower() ~= '/imguiscale') then return; end
     e.blocked = true;
-    local n = tonumber(args[2] or '');
+    local a = (args[2] or ''):lower();
+    local n;
+    if (a == 'reset') then n = 1.0;
+    elseif (a == '+') then n = valid(state.applied + 0.25);
+    elseif (a == '-') then n = valid(state.applied - 0.25);
+    else n = valid(a); end
     if (n == nil) then
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6>'):fmt(state.applied,
-            state.sizes and '' or ' (text only: this Ashita does not expose ScaleAllSizes)'))));
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset'):fmt(state.applied,
+            (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
+            or (not state.font and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;
     end
-    n = math.max(0.5, math.min(6.0, n));
-    state.settings.scale = n;
-    apply(n);
-    settings.save();
+    set_scale(n);
     print(chat.header(addon.name):append(chat.message(('Scale set to %.2f.'):fmt(n))));
 end);
