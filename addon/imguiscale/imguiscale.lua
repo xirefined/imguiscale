@@ -16,7 +16,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.3';
+addon.version   = '1.3.1';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -105,7 +105,7 @@ end
 -- A scale from anywhere (settings file, command): a number, not NaN, clamped to 0.5-6; nil when it is not one.
 local function valid(v)
     local n = tonumber(v);
-    if (n == nil or n ~= n) then return nil; end
+    if (n == nil or n ~= n or n == math.huge or n == -math.huge) then return nil; end   -- (nan, 1e309: not a scale)
     return math.max(0.5, math.min(6.0, n));
 end
 
@@ -147,7 +147,7 @@ ashita.events.register('command', 'command_cb', function (e)
     elseif (a == '-') then n = valid(state.applied - 0.25);
     else n = valid(a); end
     if (n == nil) then
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset'):fmt(state.applied,
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | update [on|off|now]'):fmt(state.applied,
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
             or (not state.font and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (2026-10-30)
+
+- A scale that is not a finite number (`1e309`) is refused, as `nan` was, instead of becoming 6.
+- The usage line lists `update`.
+
 ## 1.3 (2026-10-30)
 
 - Says in the chat when a newer imguiscale is out on GitHub (`/imguiscale update [on | off | now]`): checked at
