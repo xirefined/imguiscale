@@ -7,6 +7,7 @@
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
+*   /imguiscale update [on|off|now]  the once-a-day check for a newer release on GitHub (it only tells you)
 *
 * Fonts: ImGui's FontScaleDpi (or FontGlobalScale on an older ImGui). Spacing and sizes: ImGui's ScaleAllSizes,
 * when Ashita exposes it (otherwise only the text scales), always from a copy of the sizes taken at load, since
@@ -15,7 +16,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.2';
+addon.version   = '1.3';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -23,6 +24,7 @@ require 'common';
 local chat      = require 'chat';
 local imgui     = require 'imgui';
 local settings  = require 'settings';
+local update    = require 'xiupdate';
 local style     = imgui.GetStyle();
 
 local defaults = T{ scale = 2.5, };
@@ -123,6 +125,7 @@ settings.register('settings', 'settings_update', function (s)
 end);
 
 ashita.events.register('load', 'load_cb', function ()
+    update.start('petreman/imguiscale');
     state.settings = settings.load(defaults);
     local n = valid(state.settings.scale);
     set_scale(n or defaults.scale, n ~= nil);
@@ -137,6 +140,7 @@ ashita.events.register('command', 'command_cb', function (e)
     if (#args == 0 or args[1]:lower() ~= '/imguiscale') then return; end
     e.blocked = true;
     local a = (args[2] or ''):lower();
+    if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
     local n;
     if (a == 'reset') then n = 1.0;
     elseif (a == '+') then n = valid(state.applied + 0.25);
@@ -150,4 +154,8 @@ ashita.events.register('command', 'command_cb', function (e)
     end
     set_scale(n);
     print(chat.header(addon.name):append(chat.message(('Scale set to %.2f.'):fmt(n))));
+end);
+
+ashita.events.register('d3d_present', 'present_cb', function ()
+    update.step();
 end);

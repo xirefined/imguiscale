@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3 (2026-10-30)
+
+- Says in the chat when a newer imguiscale is out on GitHub (`/imguiscale update [on | off | now]`): checked at
+  most once a day, before you are in game or behind a zone's loading screen, with GitHub's certificate checked
+  against Windows' trusted roots. It only reads the version number (xiupdate.lua, the same in every suite addon).
+
 ## 1.2 (2026-10-29)
 
 - Changing the scale, or unloading, no longer wears the spacing and sizes down: ImGui rounds each scaled size down
