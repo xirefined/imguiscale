@@ -15,12 +15,17 @@ $lua = "$root\addon\imguiscale\imguiscale.lua"
 $version = (Select-String -Path $lua -Pattern "addon.version\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
 Push-Location "$root\addon\imguiscale"
 try {
-    foreach ($f in 'imguiscale.lua', 'xiupdate.lua') {
+    foreach ($f in 'imguiscale.lua', 'xiupdate.lua', 'xireport.lua') {
         wsl -e luajit -e "assert(loadfile([[$f]]))"
         if ($LASTEXITCODE) { throw "syntax error in $f" }
     }
 } finally { Pop-Location }
+Push-Location "$root\tests"
+try {
+    wsl -e luajit test_xireport.lua | Out-Null
+    if ($LASTEXITCODE) { throw 'report test failed (tests\test_xireport.lua)' }
+} finally { Pop-Location }
 $dest = Join-Path $Ashita 'addons\imguiscale'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-Copy-Item $lua, "$root\addon\imguiscale\xiupdate.lua" $dest -Force
+Copy-Item $lua, "$root\addon\imguiscale\xiupdate.lua", "$root\addon\imguiscale\xireport.lua" $dest -Force
 "imguiscale $version installed in $dest"

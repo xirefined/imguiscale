@@ -36,14 +36,17 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
 | `/imguiscale +` / `-` | One step bigger or smaller (0.25) |
 | `/imguiscale reset` | Normal size (1) |
+| `/imguiscale report` | Copies a bug report to the clipboard |
 | `/imguiscale update [on \| off \| now]` | The check for a newer imguiscale on GitHub (once a day; it only tells you) |
 
 ## Troubleshooting
 
 - **Nothing happens after `/addon load imguiscale`:** check the folder is `addons\imguiscale` (not
   `addons\imguiscale\imguiscale` or `addons\imguiscale-main`).
-- **A problem to report:** open an [issue](https://github.com/petreman/imguiscale/issues) with your imguiscale and
-  Ashita versions and the size you use.
+- **A problem to report:** type `/imguiscale report`, open a
+  [new issue](https://github.com/petreman/imguiscale/issues/new/choose) and paste it (it's on the clipboard, and in
+  `addons\imguiscale\report.txt`). It holds the versions, the size you use and the addons loaded, and no paths or
+  names.
 
 ## Uninstall
 

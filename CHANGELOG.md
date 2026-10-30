@@ -2,6 +2,11 @@
 
 ## 1.3.1 (2026-10-30)
 
+- `/imguiscale report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions
+  (imguiscale, Ashita, the game's build, Windows or Wine), the CPU, which Direct3D 8 the game runs on, the suite's
+  DLLs and the addons loaded, the scale, and Ashita's last logged errors. No paths and no names (xireport.lua, the
+  same in every addon of the suite; tests/test_xireport.lua). GitHub issues open on a form asking for it.
+
 - A scale that is not a finite number (`1e309`) is refused, as `nan` was, instead of becoming 6.
 - The usage line lists `update`.
 

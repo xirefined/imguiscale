@@ -7,6 +7,7 @@
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
+*   /imguiscale report   what a bug report needs (no paths or names), on the clipboard and in report.txt
 *   /imguiscale update [on|off|now]  the once-a-day check for a newer release on GitHub (it only tells you)
 *
 * Fonts: ImGui's FontScaleDpi (or FontGlobalScale on an older ImGui). Spacing and sizes: ImGui's ScaleAllSizes,
@@ -25,6 +26,7 @@ local chat      = require 'chat';
 local imgui     = require 'imgui';
 local settings  = require 'settings';
 local update    = require 'xiupdate';
+local report    = require 'xireport';   -- (the suite's /imguiscale report: what an issue needs, on the clipboard)
 local style     = imgui.GetStyle();
 
 local defaults = T{ scale = 2.5, };
@@ -141,13 +143,20 @@ ashita.events.register('command', 'command_cb', function (e)
     e.blocked = true;
     local a = (args[2] or ''):lower();
     if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
+    if (a == 'report') then
+        local lines = { ('scale %.2f now, %.2f saved%s'):fmt(state.applied, state.settings and state.settings.scale or 0,
+            (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
+            or (not state.font and '; sizes only (no font scale found in this ImGui)') or '') };
+        print(chat.header(addon.name):append(chat.message(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = lines }))));
+        return;
+    end
     local n;
     if (a == 'reset') then n = 1.0;
     elseif (a == '+') then n = valid(state.applied + 0.25);
     elseif (a == '-') then n = valid(state.applied - 0.25);
     else n = valid(a); end
     if (n == nil) then
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | update [on|off|now]'):fmt(state.applied,
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | report | update [on|off|now]'):fmt(state.applied,
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
             or (not state.font and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;
