@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-11-24)
+
+- `/imguiscale report` lists the addons loaded, and takes out names and folders with spaces whole.
+
 ## 1.4.0 (2026-11-24)
 
 - A scale for each screen size: the one set at 3840x2160 and the one set at 2560x1440 are kept apart, and the right one
