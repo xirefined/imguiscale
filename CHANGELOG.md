@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-11-24)
+
+- A scale for each screen size: the one set at 3840x2160 and the one set at 2560x1440 are kept apart, and the right one
+  is used when the screen (or the game's resolution) changes. On a new screen size the scale starts from the nearest
+  one's, in proportion. A scale saved before 1.4 goes to the screen it is first used on.
+
 ## 1.3.1 (2026-10-30)
 
 - `/imguiscale report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions

@@ -5,7 +5,7 @@ Makes Ashita's windows, and every addon's settings window, readable on high-reso
 ## What you get
 
 - Ashita's own windows and all addon windows scaled up together, text and layout alike
-- One size you choose, remembered per character
+- One size you choose for each screen size, remembered per character
 - Everything back to normal size when you unload it
 
 ## Requirements

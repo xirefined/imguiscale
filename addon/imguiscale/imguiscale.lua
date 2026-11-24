@@ -4,7 +4,7 @@
 * (It was uiscale, a local addon, until 1.1.)
 *
 *   /imguiscale          shows the current scale
-*   /imguiscale <n>      sets it (0.5 to 6), saved per character; e.g. /imguiscale 2.5
+*   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
 *   /imguiscale report   what a bug report needs (no paths or names), on the clipboard and in report.txt
@@ -17,7 +17,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.3.1';
+addon.version   = '1.4.0';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -29,8 +29,9 @@ local update    = require 'xiupdate';
 local report    = require 'xireport';   -- (the suite's /imguiscale report: what an issue needs, on the clipboard)
 local style     = imgui.GetStyle();
 
-local defaults = T{ scale = 2.5, };
-local state = T{ settings = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
+-- (scale: the last one set, on any screen; scales: one for each screen size, by '<width>x<height>')
+local defaults = T{ scale = 2.5, scales = T{}, };
+local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
 
 -- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped.
 local fields = T{
@@ -111,9 +112,38 @@ local function valid(v)
     return math.max(0.5, math.min(6.0, n));
 end
 
+-- The screen (the game's picture) ImGui draws on, '<width>x<height>'; nil before its first frame.
+local function screen()
+    local ok, w, h = pcall(function () local d = imgui.GetIO().DisplaySize; return d.x, d.y; end);
+    if (not ok or type(w) ~= 'number' or type(h) ~= 'number' or w < 320 or h < 240) then return nil; end
+    return ('%dx%d'):format(w, h), h;
+end
+
+-- The scale for a screen: the one set on it; else the one set on the screen nearest in height, as much smaller or
+-- bigger as this one is; else (none yet, or settings from before 1.4) the last one set, kept for this screen.
+local function scale_for(key, h)
+    local s = state.settings;
+    if (type(s.scales) ~= 'table') then s.scales = T{}; end
+    local n = valid(s.scales[key]);
+    if (n ~= nil) then return n, true; end
+    local best, gap;
+    for k, v in pairs(s.scales) do
+        local kh = tonumber(tostring(k):match('^%d+x(%d+)$')); local kv = valid(v);
+        if (kh ~= nil and kh > 0 and kv ~= nil) then
+            local g = math.abs(math.log(kh / h));
+            if (gap == nil or g < gap) then best, gap = math.floor(kv * h / kh * 20 + 0.5) / 20, g; end
+        end
+    end
+    return valid(best) or valid(s.scale) or defaults.scale, false;
+end
+
 -- Sets, applies and (unless told not to) saves the scale.
 local function set_scale(n, nosave)
     state.settings.scale = n;
+    if (state.screen ~= nil) then
+        if (type(state.settings.scales) ~= 'table') then state.settings.scales = T{}; end
+        state.settings.scales[state.screen] = n;
+    end
     apply(n);
     if (not nosave) then settings.save(); end
 end
@@ -121,7 +151,7 @@ end
 settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
-        set_scale(valid(s.scale) or defaults.scale, true);
+        state.screen = nil;                    -- (another character's: this screen's looked up at the next frame)
     end
     settings.save();
 end);
@@ -129,8 +159,7 @@ end);
 ashita.events.register('load', 'load_cb', function ()
     update.start('petreman/imguiscale');
     state.settings = settings.load(defaults);
-    local n = valid(state.settings.scale);
-    set_scale(n or defaults.scale, n ~= nil);
+    apply(valid(state.settings.scale) or defaults.scale);   -- (until the first frame tells the screen's size)
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
@@ -167,4 +196,11 @@ end);
 
 ashita.events.register('d3d_present', 'present_cb', function ()
     update.step();
+    local key, h = screen();
+    if (key ~= nil and key ~= state.screen and state.settings ~= nil) then
+        state.screen = key;
+        local n, set = scale_for(key, h);
+        if (set) then if (n ~= state.applied) then apply(n); end
+        else set_scale(n); end                 -- (kept for this screen from now on)
+    end
 end);
