@@ -17,7 +17,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.4.1';
+addon.version   = '1.4.2';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -152,6 +152,7 @@ settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
         state.screen = nil;                    -- (another character's: this screen's looked up at the next frame)
+        apply(valid(s.scale) or defaults.scale);   -- (until then, or where the screen's size cannot be read)
     end
     settings.save();
 end);
@@ -199,8 +200,8 @@ ashita.events.register('d3d_present', 'present_cb', function ()
     local key, h = screen();
     if (key ~= nil and key ~= state.screen and state.settings ~= nil) then
         state.screen = key;
-        local n, set = scale_for(key, h);
-        if (set) then if (n ~= state.applied) then apply(n); end
-        else set_scale(n); end                 -- (kept for this screen from now on)
+        local n = scale_for(key, h);           -- (one worked out from another screen's is not kept: it follows that one)
+        -- (none kept yet: settings from before 1.4, whose one scale goes to the screen it is first used on)
+        if (next(state.settings.scales) == nil) then set_scale(n); elseif (n ~= state.applied) then apply(n); end
     end
 end);
