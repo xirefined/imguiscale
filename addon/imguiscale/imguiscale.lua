@@ -17,7 +17,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.4.2';
+addon.version   = '1.4.3';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/petreman/imguiscale';
 
@@ -137,15 +137,15 @@ local function scale_for(key, h)
     return valid(best) or valid(s.scale) or defaults.scale, false;
 end
 
--- Sets, applies and (unless told not to) saves the scale.
-local function set_scale(n, nosave)
+-- Sets, applies and saves the scale.
+local function set_scale(n)
     state.settings.scale = n;
     if (state.screen ~= nil) then
         if (type(state.settings.scales) ~= 'table') then state.settings.scales = T{}; end
         state.settings.scales[state.screen] = n;
     end
     apply(n);
-    if (not nosave) then settings.save(); end
+    settings.save();
 end
 
 settings.register('settings', 'settings_update', function (s)

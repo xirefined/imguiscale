@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3 (2026-11-25)
+
+- `update` says why a check failed (no connection, timed out), not "none published", and switched on it checks the same session.
+- `report` lists xikeys.
+
 ## 1.4.2 (2026-11-24)
 
 - Only the scales you set are kept: one worked out for a new screen size was saved as if chosen, and then no longer followed.
