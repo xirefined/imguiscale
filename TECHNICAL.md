@@ -10,11 +10,8 @@ through `ScaleAllSizes` when Ashita exposes it (otherwise only the text scales; 
 a little with every change. Instead imguiscale copies every size it touches at load, and each change puts the copy
 back and scales it once. Unloading the addon puts both back exactly. (Another addon that changes ImGui sizes after
 imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
-Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). Since 1.4 there is one for each screen size (`scales`, by ImGui's
+Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
 display size, looked at every frame); on a new one it starts from the nearest in height, in proportion.
-
-It was uiscale, a local addon, until 1.1; uiscale's saved settings carry over by copying `config\addons\uiscale` to
-`config\addons\imguiscale`.
 
 ## Build and install from source
 
