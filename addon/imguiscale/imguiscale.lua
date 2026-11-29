@@ -1,7 +1,6 @@
 --[[
 * imguiscale - scales Ashita's ImGui windows (fonts and spacing) for high-DPI screens, where Ashita draws its
 * windows at 1x (on a 4K screen at 300% Windows scaling, a fraction of the size the rest of Windows is).
-* (It was uiscale, a local addon, until 1.1.)
 *
 *   /imguiscale          shows the current scale
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
