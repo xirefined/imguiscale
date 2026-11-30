@@ -45,7 +45,7 @@ local function load_addon(opts)
                  message = function (m) return m; end, },
         imgui = { GetStyle = function () return env.style; end,
                   GetIO = function () return { DisplaySize = env.display and { x = env.display[1], y = env.display[2] } or nil }; end, },
-        settings = { register = function () end,
+        settings = { register = function (_, _, fn) env.settings_cb = fn; end,
                      load = function (d) local s = T{}; for k, v in pairs(env.stored or d) do s[k] = v; end
                          if (type(s.scales) ~= 'table') then s.scales = T{}; end env.settings = s; return s; end,
                      save = function () env.saved = env.saved + 1; end, },
@@ -64,9 +64,22 @@ local function load_addon(opts)
     _G.print = function (m) env.printed[#env.printed + 1] = m; end
     local f = assert(loadfile('../addon/imguiscale/imguiscale.lua'));
     f();
+    -- Ashita runs load and commands on another thread than the one drawing: the style may change only in d3d_present,
+    -- so each helper runs the frame after it (cmd_only and opts.no_frame leave it out)
     env.cb.load();
-    env.cmd = function (c) local e = { command = c, blocked = false }; env.cb.command(e); return e.blocked; end
+    if (not opts.no_frame) then env.cb.d3d_present(); end
+    env.cmd_only = function (c) local e = { command = c, blocked = false }; env.cb.command(e); return e.blocked; end
+    env.cmd = function (c) local b = env.cmd_only(c); env.cb.d3d_present(); return b; end
     return env;
+end
+
+-- the style as text, to see whether anything in it changed
+local function snap(s)
+    local keys, out = {}, {};
+    for k in pairs(s) do if (type(s[k]) ~= 'function') then keys[#keys + 1] = k; end end
+    table.sort(keys);
+    for _, k in ipairs(keys) do local v = s[k]; out[#out + 1] = k .. '=' .. (type(v) == 'table' and (v.x .. ',' .. v.y) or tostring(v)); end
+    return table.concat(out, ' ');
 end
 
 -- 1. at load: the default 2.5, fonts and sizes from the copy taken at load
@@ -96,6 +109,34 @@ e.cmd('/imguiscale reset'); check(near(e.settings.scale, 1) and e.style.WindowRo
 e.cmd('/imguiscale 2.6'); e.cb.unload();
 check(near(e.style.FontScaleDpi, 1) and e.style.WindowRounding == 7 and e.style.WindowPadding.x == 8 and
     e.style.ItemSpacing.y == 4 and e.style.IndentSpacing == 21, 'unload: the sizes and font as they were');
+
+-- 4b. the style is changed only at a frame (the drawing thread), never from the load, a command or a character's settings
+e = load_addon({ no_frame = true });
+local untouched = snap(e.style);
+check(snap(e.style) == untouched and near(e.style.FontScaleDpi, 1), 'load: nothing written before the first frame');
+e.cmd_only('/imguiscale'); check(not tostring(e.printed[#e.printed]):find('sizes only', 1, true), 'before the first frame: not called sizes only');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.5) and e.style.WindowRounding == math.floor(7 * 2.5), 'load: written at the first frame');
+local at = snap(e.style);
+e.cmd_only('/imguiscale 3'); e.cmd_only('/imguiscale +');
+check(snap(e.style) == at, 'commands: nothing written until the frame');
+check(near(e.settings.scale, 3.25), 'commands: saved at once, + from the 3 just set');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 3.25) and e.style.WindowRounding == math.floor(7 * 3.25), 'commands: written at the frame, from the copy');
+at = snap(e.style);
+e.settings_cb(T{ scale = 1.5, scales = T{} });
+check(snap(e.style) == at, 'another character\'s settings: nothing written until the frame');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1.5), 'another character\'s settings: written at the frame');
+-- unloaded before any frame: the style was never touched, and is left alone
+e = load_addon({ no_frame = true });
+e.style.WindowRounding = 99;   -- (as another addon's pushed value would be)
+e.cb.unload();
+check(e.style.WindowRounding == 99 and near(e.style.FontScaleDpi, 1), 'unload before any frame: nothing written');
+-- a command and an unload before the frame: everything as it was at load
+e = load_addon();
+e.cmd_only('/imguiscale 4'); e.cb.unload();
+check(near(e.style.FontScaleDpi, 1) and e.style.WindowRounding == 7 and e.style.WindowPadding.x == 8, 'command then unload: all back');
 
 -- 5. per screen: a screen of its own keeps its own; a new one follows the nearest in height
 e = load_addon({ display = { 2560, 1440 }, stored = { scale = 2.5, scales = T{ ['3840x2160'] = 3 } } });

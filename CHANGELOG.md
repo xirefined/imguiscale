@@ -12,6 +12,9 @@
   you've set are kept as they are. Under Wine (macOS, Linux) that's Wine's own dpi setting, used only when it has been
   set (its default 96 starts at 2.5, as before). `report` shows the system's scale too.
 - `/imguiscale system` sets your system's display scale for this screen size, kept like any size you set.
+- ImGui's sizes are changed only while the game draws a frame, never from a command or the load, which Ashita runs on
+  another thread. Changed from there, a size another addon had pushed while drawing its window could be kept as the
+  normal one, leaving that size wrong until the next reload.
 
 ## 1.5.0 (2026-11-29)
 

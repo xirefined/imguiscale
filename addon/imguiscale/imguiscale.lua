@@ -20,7 +20,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.5.0.4';
+addon.version   = '1.5.0.5';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
@@ -98,7 +98,11 @@ local function restore_sizes()
     end);
 end
 
-local function apply(f)
+-- Writes scale f to ImGui's style. Only on the thread that draws (d3d_present), and the unload: Ashita runs load,
+-- unload, commands and the settings library's callbacks on another thread, ImGui is not made for two threads, and
+-- other addons push style values while they draw their windows (a copy taken then would keep a pushed value as the
+-- original; a restore then would be undone by their pop). In d3d_present no other addon is in the middle of a window.
+local function write(f)
     if (state.font == nil) then state.font = font_target(); end
     if (state.font) then pcall(state.font.set, state.font.base * f); end
     if (state.base == nil) then state.base = copy_sizes(); end
@@ -109,7 +113,14 @@ local function apply(f)
             if (not ok) then state.sizes = false; restore_sizes(); end
         end
     end
+    state.written = f;
+end
+
+-- Sets the scale; written to the style at the next frame (write). state.applied is the scale from now on, for the
+-- commands and the report.
+local function apply(f)
     state.applied = f;
+    state.want = f;
 end
 
 -- A scale from anywhere (settings file, command): a number, not NaN, clamped to 0.5-6; nil when it is not one.
@@ -205,8 +216,10 @@ ashita.events.register('load', 'load_cb', function ()
     apply(valid(state.settings.scale) or start_scale());   -- (until the first frame tells the screen's size)
 end);
 
+-- The one write off the drawing thread: no frame comes after an unload. Only if the style was ever changed.
 ashita.events.register('unload', 'unload_cb', function ()
-    apply(1.0);
+    state.want = nil;
+    if (state.written ~= nil) then write(1.0); end
 end);
 
 ashita.events.register('command', 'command_cb', function (e)
@@ -220,7 +233,7 @@ ashita.events.register('command', 'command_cb', function (e)
         local lines = { ('scale %.2f now, %s saved, system %s%s%s'):fmt(state.applied, saved and ('%.2f'):fmt(saved) or 'none',
             sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
             (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
-            or (not state.font and '; sizes only (no font scale found in this ImGui)') or '') };
+            or (state.font == false and '; sizes only (no font scale found in this ImGui)') or '') };
         print(chat.header(addon.name):append(chat.message(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = lines }))));
         return;
     end
@@ -240,7 +253,7 @@ ashita.events.register('command', 'command_cb', function (e)
     if (n == nil) then
         print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
-            or (not state.font and ' (sizes only: no font scale found in this ImGui)') or ''))));
+            or (state.font == false and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;
     end
     set_scale(n);
@@ -257,5 +270,10 @@ ashita.events.register('d3d_present', 'present_cb', function ()
         -- none set at all: the system's scale, applied and not kept)
         if (next(state.settings.scales) == nil and valid(state.settings.scale) ~= nil) then set_scale(n);
         elseif (n ~= state.applied) then apply(n); end
+    end
+    if (state.want ~= nil) then   -- (asked for since the last frame: by a command, the load, a character's settings)
+        local f = state.want;
+        state.want = nil;
+        if (f ~= state.written) then write(f); end
     end
 end);

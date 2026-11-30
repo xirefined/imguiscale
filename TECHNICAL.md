@@ -7,8 +7,15 @@ How it scales, and how to build and release it. For installing and using imguisc
 Fonts are scaled through ImGui's `FontScaleDpi` (`FontGlobalScale` on an ImGui older than 1.92), spacing and sizes
 through `ScaleAllSizes` when Ashita exposes it (otherwise only the text scales; `/imguiscale` says so).
 `ScaleAllSizes` rounds each size down to whole pixels, so scaling by the ratio to the last scale would wear them down
-a little with every change. Instead imguiscale copies every size it touches at load, and each change puts the copy
-back and scales it once. Unloading the addon puts both back exactly. (Another addon that changes ImGui sizes after
+a little with every change. Instead imguiscale copies every size it touches at its first frame, and each change puts
+the copy back and scales it once. Unloading the addon puts both back exactly.
+
+The style is written only in `d3d_present`, on the thread that draws. Ashita runs an addon's load, unload and
+commands (and the settings library's callbacks) on another thread, ImGui isn't made for two threads, and other
+addons push style values while they draw their windows: a copy taken then would keep a pushed value as the original,
+and a restore then would be undone by their pop. So a command or a load only records the scale, and the next frame
+writes it (in `d3d_present` no other addon is in the middle of a window). The unload is the one exception, as no frame
+follows it: it writes only if the style was ever changed. (Another addon that changes ImGui sizes after
 imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
 display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. With none set
