@@ -9,6 +9,9 @@
   number, raised by each change on main.
 - For contributors: a pushed release tag makes the GitHub release (`.github/workflows/release.yml`, the same in
   every xirefined repo): the zip packed on GitHub, its SHA-256 and the notes, marked pre-release.
+- ImGui's sizes are changed only while the game draws a frame, never from a command or the load, which Ashita runs on
+  another thread. Changed from there, a size another addon had pushed while drawing its window could be kept as the
+  normal one, leaving that size wrong until the next reload.
 
 ## 1.4.3 (2026-11-25)
 
