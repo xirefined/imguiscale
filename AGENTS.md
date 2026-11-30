@@ -20,7 +20,7 @@ An [Ashita v4](https://www.ashitaxi.com/) addon: Ashita's windows, and every add
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
 4. Add the change's lines for players at the end of `## Unreleased` in `CHANGELOG.md` (`- For contributors:` for
    lines only contributors care about), and raise the build number: `python tools/version.py next` (1.5.0 -> 1.5.0.1).
-   A release is the maintainer's own step (CONTRIBUTING.md, "Releases").
+   A release is the maintainer's own step; pushing its tag makes the GitHub release (CONTRIBUTING.md, "Releases").
 
 ## Checks
 

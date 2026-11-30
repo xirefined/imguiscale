@@ -32,7 +32,14 @@ bash tools/release.sh check                                       # only the che
 ```
 
 The release step and the versions (three numbers for a release, four for a build between) are in
-[CONTRIBUTING.md](CONTRIBUTING.md), "Releases". Packing refuses a build version or lines left under `## Unreleased`,
-and makes `build/release/imguiscale-<version>.zip` (`addons/imguiscale/`: the addon, `LICENSE`, the README, this file,
-the changelog) and `build/release/notes.md` (that version's changelog section). Pushing tag `v<version>` runs the same
-on GitHub (`.github/workflows/release.yml`), which makes the pre-release with the zip, its SHA-256 and the notes.
+[CONTRIBUTING.md](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md#releases), "Releases". Packing
+refuses a build version or lines left under `## Unreleased`, and makes `build/release/imguiscale-<version>.zip`
+(`addons/imguiscale/`: the addon, `LICENSE`, the README, this file, the changelog) and `build/release/notes.md` (that
+version's changelog section, for reading locally).
+
+Pushing the tag makes the GitHub release: push it on its own, `git push origin v<version>` (GitHub starts no workflow
+when more than three tags are pushed at once). The tag runs `.github/workflows/release.yml` (the same file in every
+xirefined repo) on GitHub's Ubuntu runner. It runs `bash tools/release.sh`, checks every zip is that version's, writes
+`SHA256SUMS.txt`, and creates the release `imguiscale <version>`: its notes are the `## <version> (date)` section of
+CHANGELOG.md and the SHA-256s, the zip and `SHA256SUMS.txt` are attached, and it is marked a pre-release while the
+workflow's `PRERELEASE` is `'true'`.

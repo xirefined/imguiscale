@@ -32,9 +32,13 @@ Changes land on main one at a time, each tested; players get them in releases, m
 - **Between releases**, each change adds its lines at the end of `## Unreleased`, at the top of CHANGELOG.md, and raises
   the build number (`python tools/version.py next`). Lines only contributors care about start `- For contributors:`.
 - **A release:** `bash tools/release.sh release` (the next patch; `--minor`, `--major`, `--version X`) renames
-  `## Unreleased` to `## X (date)`, sets X, runs the checks, commits `X: release` and tags `vX`, all locally. Pushing
-  the tag makes the GitHub release: `.github/workflows/release.yml` runs `bash tools/release.sh` (the zip and
-  `build/release/notes.md`) and publishes them as a pre-release.
+  `## Unreleased` to `## X (date)`, sets X, runs the checks, commits `X: release` and tags `vX`, all locally.
+- **Pushing the tag makes the GitHub release.** Push it on its own, `git push origin vX` (GitHub starts no workflow
+  when more than three tags are pushed at once). The tag runs `.github/workflows/release.yml` (the same file in every
+  xirefined repo) on GitHub's Ubuntu runner: it runs `bash tools/release.sh`, checks every zip is version X's, writes
+  `SHA256SUMS.txt`, and creates the release `imguiscale X`, its notes the `## X (date)` section of CHANGELOG.md and
+  the SHA-256s, with the zip and `SHA256SUMS.txt` attached. It is marked a pre-release while the workflow's
+  `PRERELEASE` is `'true'`. Nothing is attached by hand.
 
 ## Licence
 

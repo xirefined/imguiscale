@@ -43,7 +43,7 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
 
 ## Settings
 
-Kept per character in `ashita\config\addons\imguiscale`: one size for each screen size you play on. On a screen size
+Kept per character in `config\addons\imguiscale\<character>\` in your Ashita folder: one size for each screen size you play on. On a screen size
 it hasn't seen yet, it starts from the size kept for the nearest one, as much bigger or smaller as the screen is.
 The default is 2.5.
 
