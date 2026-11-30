@@ -17,7 +17,7 @@ Makes Ashita's windows, and every addon's settings window, readable on high-reso
 
 ## Install
 
-1. Download `imguiscale-<version>.zip` from [Releases](https://github.com/petreman/imguiscale/releases) (not the
+1. Download `imguiscale-<version>.zip` from [Releases](https://github.com/xirefined/imguiscale/releases) (not the
    green Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\imguiscale`.
@@ -77,7 +77,7 @@ The default is 2.5.
 - **Only the text grows, not the spacing:** this Ashita doesn't give addons ImGui's ScaleAllSizes; `/imguiscale` says
   so ("text only").
 - **A problem to report:** type `/imguiscale report`, open a
-  [new issue](https://github.com/petreman/imguiscale/issues/new/choose) and paste it (it's on the clipboard, and in
+  [new issue](https://github.com/xirefined/imguiscale/issues/new/choose) and paste it (it's on the clipboard, and in
   `addons\imguiscale\report.txt`). It holds the versions, the size you use and the addons loaded, and no paths or
   names.
 
@@ -87,7 +87,7 @@ The default is 2.5.
 
 ## Contributing
 
-Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/petreman/imguiscale/blob/main/CONTRIBUTING.md).
+Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md).
 
 ## Credits and licence
 

@@ -11,7 +11,7 @@ Bug reports, screenshots of something wrong, fixes and ideas are accepted.
 
 ## Bugs and ideas
 
-`/imguiscale report` copies what a bug report needs; paste it into a [new issue](https://github.com/petreman/imguiscale/issues/new/choose). Ideas have a
+`/imguiscale report` copies what a bug report needs; paste it into a [new issue](https://github.com/xirefined/imguiscale/issues/new/choose). Ideas have a
 form there too.
 
 ## Code

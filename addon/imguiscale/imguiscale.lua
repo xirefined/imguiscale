@@ -18,7 +18,7 @@ addon.name      = 'imguiscale';
 addon.author    = 'petreman';
 addon.version   = '1.4.3';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
-addon.link      = 'https://github.com/petreman/imguiscale';
+addon.link      = 'https://github.com/xirefined/imguiscale';
 
 require 'common';
 local chat      = require 'chat';
@@ -157,7 +157,7 @@ settings.register('settings', 'settings_update', function (s)
 end);
 
 ashita.events.register('load', 'load_cb', function ()
-    update.start('petreman/imguiscale');
+    update.start('xirefined/imguiscale');
     state.settings = settings.load(defaults);
     apply(valid(state.settings.scale) or defaults.scale);   -- (until the first frame tells the screen's size)
 end);
