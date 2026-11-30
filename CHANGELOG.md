@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-11-29)
 
 - Links, the update check and `/imguiscale report` point at the xirefined organisation on GitHub
   (github.com/xirefined/imguiscale).
