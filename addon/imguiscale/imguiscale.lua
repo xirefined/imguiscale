@@ -6,7 +6,8 @@
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
-*   /imguiscale system   the system's own display scale (Windows' display setting, or Wine's dpi), saved like a number
+*   /imguiscale system   follow the system's own display scale (Windows' display setting, or Wine's dpi) on this
+*                        screen size: read at each start and screen change, and about once a second; a size set ends it
 *   /imguiscale report   what a bug report needs (no paths or names), on the clipboard and in report.txt
 *   /imguiscale update [on|off|now]  the once-a-day check for a newer release on GitHub (it only tells you)
 *
@@ -20,7 +21,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.5.0.5';
+addon.version   = '1.5.0.6';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
@@ -36,6 +37,7 @@ local style     = imgui.GetStyle();
 -- (scale: the last one set, on any screen, none until one is; scales: one for each screen size, by '<width>x<height>')
 local defaults = T{ scales = T{}, };
 local FALLBACK = 2.5;   -- (the starting scale where the system reports none)
+local FOLLOW_FRAMES = 60;   -- (following the system: its scale looked at again every 60 frames, about a second)
 for _, d in ipairs({ 'uint32_t GetDpiForWindow(void* hwnd);', 'void* GetModuleHandleA(const char* name);',
                      'void* GetProcAddress(void* mod, const char* name);', }) do pcall(ffi.cdef, d); end
 local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
@@ -168,36 +170,56 @@ local function system_scale()
     return valid(math.floor(dpi / 96 * 20 + 0.5) / 20);
 end
 
--- The scale where none is set: the system's own, else 2.5.
-local function start_scale() return system_scale() or FALLBACK; end
+-- Following the system: its scale, else 2.5.
+local function system_or_fallback() return system_scale() or FALLBACK; end
 
--- The scale for a screen: the one set on it; else the one set on the screen nearest in height, as much smaller or
--- bigger as this one is; else (settings from before 1.4) the last one set, kept for this screen; else (none set yet)
--- the system's own scale, not kept: it follows the system until a scale is set.
+-- A choice kept in the settings: a scale, or SYSTEM (follow the system's own: read at each start and change of screen,
+-- and again about once a second while it is the one in use, so another monitor or a new system setting is followed).
+local SYSTEM = 'system';
+local function chosen(v) if (v == SYSTEM) then return SYSTEM; end return valid(v); end
+
+-- The scale for a screen, and whether it follows the system: the choice kept for it; else the one kept for the screen
+-- nearest in height (a scale: as much smaller or bigger as this one is; the system's: the system's); else (settings
+-- from before 1.4) the last one set; else (none set yet) the system's. Only a choice made on a screen is kept for it.
 local function scale_for(key, h)
     local s = state.settings;
     if (type(s.scales) ~= 'table') then s.scales = T{}; end
-    local n = valid(s.scales[key]);
-    if (n ~= nil) then return n, true; end
+    local c = chosen(s.scales[key]);
+    if (c == SYSTEM) then return system_or_fallback(), true; end
+    if (c ~= nil) then return c, false; end
     local best, gap;
     for k, v in pairs(s.scales) do
-        local kh = tonumber(tostring(k):match('^%d+x(%d+)$')); local kv = valid(v);
+        local kh = tonumber(tostring(k):match('^%d+x(%d+)$')); local kv = chosen(v);
         if (kh ~= nil and kh > 0 and kv ~= nil) then
             local g = math.abs(math.log(kh / h));
-            if (gap == nil or g < gap) then best, gap = math.floor(kv * h / kh * 20 + 0.5) / 20, g; end
+            if (gap == nil or g < gap) then
+                best, gap = (kv == SYSTEM) and SYSTEM or math.floor(kv * h / kh * 20 + 0.5) / 20, g;
+            end
         end
     end
-    return valid(best) or valid(s.scale) or start_scale(), false;
+    if (best == SYSTEM) then return system_or_fallback(), true; end
+    if (valid(best) ~= nil) then return valid(best), false; end
+    local last = chosen(s.scale);
+    if (last == nil or last == SYSTEM) then return system_or_fallback(), true; end
+    return last, false;
 end
 
--- Sets, applies and saves the scale.
-local function set_scale(n)
-    state.settings.scale = n;
+-- The last choice's scale, until the first frame tells the screen's size (or where it cannot be read).
+local function last_scale(s)
+    local c = chosen(s.scale);
+    if (c == nil or c == SYSTEM) then return system_or_fallback(); end
+    return c;
+end
+
+-- Sets, applies and saves a choice (a scale, or SYSTEM), for this screen.
+local function set_choice(c)
+    state.settings.scale = c;
     if (state.screen ~= nil) then
         if (type(state.settings.scales) ~= 'table') then state.settings.scales = T{}; end
-        state.settings.scales[state.screen] = n;
+        state.settings.scales[state.screen] = c;
     end
-    apply(n);
+    state.follow, state.tick = (c == SYSTEM), 0;
+    apply(c == SYSTEM and system_or_fallback() or c);
     settings.save();
 end
 
@@ -205,7 +227,7 @@ settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
         state.screen = nil;                    -- (another character's: this screen's looked up at the next frame)
-        apply(valid(s.scale) or start_scale());   -- (until then, or where the screen's size cannot be read)
+        apply(last_scale(s));
     end
     settings.save();
 end);
@@ -213,7 +235,7 @@ end);
 ashita.events.register('load', 'load_cb', function ()
     update.start('xirefined/imguiscale');
     state.settings = settings.load(defaults);
-    apply(valid(state.settings.scale) or start_scale());   -- (until the first frame tells the screen's size)
+    apply(last_scale(state.settings));
 end);
 
 -- The one write off the drawing thread: no frame comes after an unload. Only if the style was ever changed.
@@ -229,8 +251,9 @@ ashita.events.register('command', 'command_cb', function (e)
     local a = (args[2] or ''):lower();
     if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
     if (a == 'report') then
-        local saved, sys = valid(state.settings and state.settings.scale), system_scale();
-        local lines = { ('scale %.2f now, %s saved, system %s%s%s'):fmt(state.applied, saved and ('%.2f'):fmt(saved) or 'none',
+        local saved, sys = chosen(state.settings and state.settings.scale), system_scale();
+        local lines = { ('scale %.2f now%s, %s saved, system %s%s%s'):fmt(state.applied, state.follow and ' (following the system)' or '',
+            saved == SYSTEM and 'system' or (saved and ('%.2f'):fmt(saved)) or 'none',
             sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
             (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
             or (state.font == false and '; sizes only (no font scale found in this ImGui)') or '') };
@@ -242,21 +265,24 @@ ashita.events.register('command', 'command_cb', function (e)
     elseif (a == '+') then n = valid(state.applied + 0.25);
     elseif (a == '-') then n = valid(state.applied - 0.25);
     elseif (a == 'system') then
-        n = system_scale();
-        if (n == nil) then
+        if (system_scale() == nil) then
             print(chat.header(addon.name):append(chat.message(on_wine()
                 and 'Wine reports no display scale (its dpi is the default 96): set it in winecfg, Graphics, or set a size, /imguiscale <0.5 to 6>.'
                 or 'The system reports no display scale here: set a size, /imguiscale <0.5 to 6>.')));
             return;
         end
+        set_choice(SYSTEM);
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f, following the system\'s display scale.'):fmt(state.applied))));
+        return;
     else n = valid(a); end
     if (n == nil) then
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
+            state.follow and ', following the system\'s display scale' or '',
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
             or (state.font == false and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;
     end
-    set_scale(n);
+    set_choice(n);
     print(chat.header(addon.name):append(chat.message(('Scale set to %.2f.'):fmt(n))));
 end);
 
@@ -265,11 +291,20 @@ ashita.events.register('d3d_present', 'present_cb', function ()
     local key, h = screen();
     if (key ~= nil and key ~= state.screen and state.settings ~= nil) then
         state.screen = key;
-        local n = scale_for(key, h);           -- (one worked out from another screen's is not kept: it follows that one)
-        -- (none kept yet but one set: settings from before 1.4, whose one scale goes to the screen it is first used on;
-        -- none set at all: the system's scale, applied and not kept)
-        if (next(state.settings.scales) == nil and valid(state.settings.scale) ~= nil) then set_scale(n);
+        local n, follows = scale_for(key, h);  -- (one worked out from another screen's is not kept: it follows that one)
+        state.follow, state.tick = follows, 0;
+        -- (none kept yet but one set: settings from before 1.4, or one set before the first frame, which goes to the
+        -- screen it is first used on; none set at all: the system's scale, applied and not kept)
+        local last = chosen(state.settings.scale);
+        if (next(state.settings.scales) == nil and last ~= nil) then set_choice(last);
         elseif (n ~= state.applied) then apply(n); end
+    elseif (state.follow) then   -- (following the system: its scale looked at again about once a second)
+        state.tick = state.tick + 1;
+        if (state.tick >= FOLLOW_FRAMES) then
+            state.tick = 0;
+            local n = system_or_fallback();
+            if (n ~= state.applied) then apply(n); end
+        end
     end
     if (state.want ~= nil) then   -- (asked for since the last frame: by a command, the load, a character's settings)
         local f = state.want;

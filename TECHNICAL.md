@@ -20,8 +20,11 @@ imguiscale loads, such as imguistyle, is overwritten by the next change of scale
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
 display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. With none set
 yet, the scale is the system's own for the game window (`GetDpiForWindow` / 96, to a twentieth; Ashita runs
-per-monitor DPI aware, so on Windows this is the monitor's own setting), asked only when the screen changes and not
-saved, so it follows the system until a scale is set (`/imguiscale system` sets it and keeps it). Where there is
+per-monitor DPI aware, so on Windows this is the monitor's own setting), not saved, so it follows the system until a
+scale is set. `/imguiscale system` keeps `system` for the screen (and as `scale`) instead of a number: that screen,
+and a new one nearest to it, follow the system. While the system is followed, its scale is read at each start and
+change of screen, and again every 60 frames (one `GetDpiForWindow`), so another monitor at the same size or a new
+system setting is followed. Where there is
 none to read (no window yet, Windows older than 10 1607) it is 2.5. Under Wine (found by `wine_get_version` in its
 ntdll) the DPI is Wine's own setting (winecfg, Graphics), not the desktop's scaling; Wine's default 96 is taken as
 none, so an unconfigured Wine starts at 2.5 as before. Not yet tried under Wine.

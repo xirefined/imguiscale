@@ -8,7 +8,7 @@
 local fails, checks = 0, 0;
 local function check(ok, what)
     checks = checks + 1;
-    if (not ok) then fails = fails + 1; print('FAIL ' .. what); end
+    if (not ok) then fails = fails + 1; io.write('FAIL ' .. what .. '\n'); end   -- (not print: the addon's stand-in takes it)
 end
 local function near(a, b) return type(a) == 'number' and type(b) == 'number' and math.abs(a - b) < 1e-6; end
 
@@ -174,10 +174,44 @@ e.cmd('/imguiscale 2.5');
 check(near(e.settings.scales['3840x2160'], 2.5) and near(e.settings.scale, 2.5), 'one set: kept for its screen');
 e.display = { 2560, 1440 }; e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 1.65), 'once one is set, a new screen follows it by height (2.5 x 1440 / 2160)');
--- /imguiscale system: the system's scale for this screen, kept like a number; other screens' left alone
+-- /imguiscale system: this screen follows the system's scale; other screens' choices left alone
 e.dpi = 120; e.cmd('/imguiscale system');
-check(near(e.style.FontScaleDpi, 1.25) and near(e.settings.scales['2560x1440'], 1.25) and near(e.settings.scales['3840x2160'], 2.5),
-    "system: 1.25 kept for 1440, 2160's 2.5 kept");
+check(near(e.style.FontScaleDpi, 1.25) and e.settings.scales['2560x1440'] == 'system' and near(e.settings.scales['3840x2160'], 2.5)
+    and e.settings.scale == 'system', "system: 1440 follows the system (1.25 now), 2160's 2.5 kept");
+check(tostring(e.printed[#e.printed]):find('following the system', 1, true) ~= nil, 'system: says it follows');
+-- followed: the system's scale looked at again every 60 frames (another monitor at the same size, or a new setting)
+e.dpi = 144;
+for _ = 1, 30 do e.cb.d3d_present(); end
+check(near(e.style.FontScaleDpi, 1.25), 'following: not looked at every frame');
+for _ = 1, 31 do e.cb.d3d_present(); end
+check(near(e.style.FontScaleDpi, 1.5), 'following: 150% within 60 frames');
+e.cmd('/imguiscale report');
+check(tostring(e.report[1]):find('1.50 now (following the system), system saved, system 1.50', 1, true) ~= nil, 'report: following, system saved');
+-- a screen size not seen before, nearest to one that follows the system: follows it too
+e.display = { 2560, 1600 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1.5) and e.settings.scales['2560x1600'] == nil, 'a new size nearest the followed one: the system\'s, not kept');
+-- the 4K screen keeps its own 2.5, and isn't followed
+e.display = { 3840, 2160 }; e.cb.d3d_present();
+e.dpi = 192; for _ = 1, 61 do e.cb.d3d_present(); end
+check(near(e.style.FontScaleDpi, 2.5), 'a screen with a size of its own: not followed');
+-- a size set ends following on that screen
+e.display = { 2560, 1440 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2), '1440 follows again: 200% now');
+e.cmd('/imguiscale 1.75');
+e.dpi = 120; for _ = 1, 61 do e.cb.d3d_present(); end
+check(near(e.style.FontScaleDpi, 1.75) and near(e.settings.scales['2560x1440'], 1.75), 'a size set: kept, the system no longer followed');
+-- kept across a reload: the next start reads the system again
+e = load_addon({ display = { 2560, 1440 }, dpi = 168, stored = { scale = 'system', scales = T{ ['2560x1440'] = 'system' } } });
+check(near(e.style.FontScaleDpi, 1.75), 'next start: the system read again (175%)');
+-- chosen before the first frame (no screen yet): kept for the first screen
+e = load_addon({ dpi = 120, no_frame = true });
+e.cmd_only('/imguiscale system');
+e.display = { 1920, 1080 }; e.cb.d3d_present();
+check(e.settings.scales['1920x1080'] == 'system' and near(e.style.FontScaleDpi, 1.25), 'system before the first frame: kept for the first screen');
+-- none set at all follows the system too
+e = load_addon({ display = { 1920, 1080 }, dpi = 96 });
+e.dpi = 120; for _ = 1, 61 do e.cb.d3d_present(); end
+check(near(e.style.FontScaleDpi, 1.25) and next(e.settings.scales) == nil, 'none set: a new system setting followed, nothing kept');
 -- none to read (no window yet, or an older Windows): 2.5, and the command says so and changes nothing
 e = load_addon({ display = { 2560, 1440 } });
 e.cb.d3d_present();

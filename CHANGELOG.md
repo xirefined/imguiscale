@@ -11,7 +11,10 @@
   2.5, which was far too big on a 1080p screen. It isn't saved, so it follows the system until you set one; sizes
   you've set are kept as they are. Under Wine (macOS, Linux) that's Wine's own dpi setting, used only when it has been
   set (its default 96 starts at 2.5, as before). `report` shows the system's scale too.
-- `/imguiscale system` sets your system's display scale for this screen size, kept like any size you set.
+- `/imguiscale system` makes this screen size follow your system's display scale: read again at each start, each
+  change of screen and about once a second, so another monitor or a new setting is followed. A screen size not seen
+  before, nearest to one that follows the system, follows it too. Setting a size stops it on that screen.
+- While no size is set, the system's scale is followed the same way.
 - ImGui's sizes are changed only while the game draws a frame, never from a command or the load, which Ashita runs on
   another thread. Changed from there, a size another addon had pushed while drawing its window could be kept as the
   normal one, leaving that size wrong until the next reload.
