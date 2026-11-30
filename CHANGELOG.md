@@ -7,6 +7,8 @@
 - `report` lists xiwide too.
 - For contributors: releases are their own step (`tools/release.sh release`); between them the version has a fourth
   number, raised by each change on main.
+- For contributors: a pushed release tag makes the GitHub release (`.github/workflows/release.yml`, the same in
+  every xirefined repo): the zip packed on GitHub, its SHA-256 and the notes, marked pre-release.
 
 ## 1.4.3 (2026-11-25)
 

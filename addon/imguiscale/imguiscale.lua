@@ -16,7 +16,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.4.3.1';
+addon.version   = '1.4.3.2';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
