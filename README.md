@@ -2,6 +2,8 @@
 
 Makes Ashita's windows, and every addon's settings window, readable on high-resolution screens.
 
+<!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
+
 ## What you get
 
 - Ashita's own windows and all addon windows scaled up together, text and layout alike
@@ -11,6 +13,7 @@ Makes Ashita's windows, and every addon's settings window, readable on high-reso
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/)
+- Linux/Wine: untested.
 
 ## Install
 
@@ -22,13 +25,12 @@ Makes Ashita's windows, and every addon's settings window, readable on high-reso
 
 ## Update
 
-Extract the new zip over your `addons\imguiscale` folder, then `/addon reload imguiscale`. Your size is kept (in
-`ashita\config\addons\imguiscale`).
+Extract the new zip over your `addons\imguiscale` folder, then `/addon reload imguiscale`. Your size is kept.
 
 imguiscale tells you in the chat when a newer release is out (it checks GitHub at most once a day and only reads
 the version number; nothing is downloaded). `/imguiscale update off` turns the check off.
 
-## Use
+## Commands
 
 | Command | What it does |
 |---|---|
@@ -39,20 +41,13 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
 | `/imguiscale report` | Copies a bug report to the clipboard |
 | `/imguiscale update [on \| off \| now]` | The check for a newer imguiscale on GitHub (once a day; it only tells you) |
 
-## Troubleshooting
+## Settings
 
-- **Nothing happens after `/addon load imguiscale`:** check the folder is `addons\imguiscale` (not
-  `addons\imguiscale\imguiscale` or `addons\imguiscale-main`).
-- **A problem to report:** type `/imguiscale report`, open a
-  [new issue](https://github.com/petreman/imguiscale/issues/new/choose) and paste it (it's on the clipboard, and in
-  `addons\imguiscale\report.txt`). It holds the versions, the size you use and the addons loaded, and no paths or
-  names.
+Kept per character in `ashita\config\addons\imguiscale`: one size for each screen size you play on. On a screen size
+it hasn't seen yet, it starts from the size kept for the nearest one, as much bigger or smaller as the screen is.
+The default is 2.5.
 
-## Uninstall
-
-`/addon unload imguiscale`, delete `addons\imguiscale`, and remove the line from your Ashita script.
-
-## Notes
+## Works with
 
 <!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys. To load
@@ -72,8 +67,23 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
   On Windower, add `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and `lua load xikeys`
   to `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
 <!-- /xirefined:load -->
-- Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
-- Linux/Wine: untested.
+- Every addon that draws its windows with Ashita's ImGui is scaled with it; addons that draw their own way (on-screen
+  text, the game's own windows) aren't affected.
+
+## Troubleshooting
+
+- **Nothing happens after `/addon load imguiscale`:** check the folder is `addons\imguiscale` (not
+  `addons\imguiscale\imguiscale` or `addons\imguiscale-main`).
+- **Only the text grows, not the spacing:** this Ashita doesn't give addons ImGui's ScaleAllSizes; `/imguiscale` says
+  so ("text only").
+- **A problem to report:** type `/imguiscale report`, open a
+  [new issue](https://github.com/petreman/imguiscale/issues/new/choose) and paste it (it's on the clipboard, and in
+  `addons\imguiscale\report.txt`). It holds the versions, the size you use and the addons loaded, and no paths or
+  names.
+
+## Uninstall
+
+`/addon unload imguiscale`, delete `addons\imguiscale`, and remove the line from your Ashita script.
 
 ## Contributing
 
@@ -83,3 +93,5 @@ Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](ht
 
 MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game.
 How it works and how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+
+Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
