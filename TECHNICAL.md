@@ -26,8 +26,13 @@ Checks the Lua (LuaJIT, in WSL) and copies it to `addons\imguiscale`. The Ashita
 ## Release
 
 ```
-bash tools/release.sh
+bash tools/release.sh release [--minor | --major | --version X]   # the release step: changelog, version, tag vX
+bash tools/release.sh                                             # packs the release checked out
+bash tools/release.sh check                                       # only the checks
 ```
 
-Packs `build/release/imguiscale-<version>.zip` (`addons/imguiscale/`: the addon, `LICENSE`, the README), the file
-to attach to a GitHub release tagged `v<version>`.
+The release step and the versions (three numbers for a release, four for a build between) are in
+[CONTRIBUTING.md](CONTRIBUTING.md), "Releases". Packing refuses a build version or lines left under `## Unreleased`,
+and makes `build/release/imguiscale-<version>.zip` (`addons/imguiscale/`: the addon, `LICENSE`, the README, this file,
+the changelog) and `build/release/notes.md` (that version's changelog section). Pushing tag `v<version>` runs the same
+on GitHub (`.github/workflows/release.yml`), which makes the pre-release with the zip, its SHA-256 and the notes.

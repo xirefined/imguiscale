@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Links, the update check and `/imguiscale report` point at the xirefined organisation on GitHub
+  (github.com/xirefined/imguiscale).
+- `report` lists xiwide too.
+- For contributors: releases are their own step (`tools/release.sh release`); between them the version has a fourth
+  number, raised by each change on main.
+
 ## 1.4.3 (2026-11-25)
 
 - `update` says why a check failed (no connection, timed out), not "none published", and switched on it checks the same session.
