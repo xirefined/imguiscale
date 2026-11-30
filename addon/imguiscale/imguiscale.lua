@@ -16,7 +16,7 @@
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.5.0';
+addon.version   = '1.5.0.1';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
@@ -111,11 +111,15 @@ local function valid(v)
     return math.max(0.5, math.min(6.0, n));
 end
 
--- The screen (the game's picture) ImGui draws on, '<width>x<height>'; nil before its first frame.
+-- The screen (the game's picture) ImGui draws on, '<width>x<height>'; nil before its first frame. Read every frame,
+-- so its name is made only when the size changes, and no closure is made for the pcall.
+local seen = { w = nil, h = nil, key = nil, };
+local function display_size() local d = imgui.GetIO().DisplaySize; return d.x, d.y; end
 local function screen()
-    local ok, w, h = pcall(function () local d = imgui.GetIO().DisplaySize; return d.x, d.y; end);
+    local ok, w, h = pcall(display_size);
     if (not ok or type(w) ~= 'number' or type(h) ~= 'number' or w < 320 or h < 240) then return nil; end
-    return ('%dx%d'):format(w, h), h;
+    if (w ~= seen.w or h ~= seen.h) then seen.w, seen.h, seen.key = w, h, ('%dx%d'):format(w, h); end
+    return seen.key, h;
 end
 
 -- The scale for a screen: the one set on it; else the one set on the screen nearest in height, as much smaller or

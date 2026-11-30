@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A little less work each frame: the screen's size is still checked every frame, but its name is made only when it
+  changes.
+
 ## 1.5.0 (2026-11-29)
 
 - Links, the update check and `/imguiscale report` point at the xirefined organisation on GitHub

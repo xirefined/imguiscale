@@ -98,6 +98,16 @@ check(near(e.style.FontScaleDpi, 2), '1440 from 2160\'s 3: 2');
 check(e.settings.scales['2560x1440'] == nil, 'a worked-out scale is not kept for the screen');
 e.cmd('/imguiscale 2.25');
 check(near(e.settings.scales['2560x1440'], 2.25) and near(e.settings.scales['3840x2160'], 3), 'set on 1440: its own, 2160 kept');
+-- the screen is looked at every frame: the same size changes nothing; a new size is followed, and back again
+local saves = e.saved;
+e.cb.d3d_present(); e.cb.d3d_present();
+check(e.saved == saves and near(e.style.FontScaleDpi, 2.25), 'same screen: nothing done again');
+e.display = { 3840, 2160 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 3), 'screen changed to 2160: its own 3');
+e.display = { 2560, 1440 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.25), 'screen back to 1440: its own 2.25');
+e.display = { 200, 100 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.25), 'a size too small to be the screen: left as it was');
 -- settings from before 1.4 (no scales): the one scale goes to the first screen it is used on
 e = load_addon({ display = { 1920, 1080 }, stored = { scale = 1.75 } });
 e.cb.d3d_present();
