@@ -38,6 +38,7 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
 | `/imguiscale +` / `-` | One step bigger or smaller (0.25) |
 | `/imguiscale reset` | Normal size (1) |
+| `/imguiscale system` | Your system's own display scale (on Windows: Settings, Display, Scale; 125% is 1.25), kept for this screen size |
 | `/imguiscale report` | Copies a bug report to the clipboard |
 | `/imguiscale update [on \| off \| now]` | The check for a newer imguiscale on GitHub (once a day; it only tells you) |
 
@@ -45,8 +46,10 @@ the version number; nothing is downloaded). `/imguiscale update off` turns the c
 
 Kept per character in `config\addons\imguiscale\<character>\` in your Ashita folder: one size for each screen size you play on. On a screen size
 it hasn't seen yet, it starts from the size kept for the nearest one, as much bigger or smaller as the screen is.
-Until you set a size, it uses Windows' own scale for that monitor (Settings, Display, Scale: 125% is 1.25), or 2.5
-where Windows can't say.
+Until you set a size, it uses your system's own display scale for that monitor (on Windows: Settings, Display, Scale;
+125% is 1.25), or 2.5 where the system doesn't report one. Under Wine (macOS, Linux) the scale it reports is Wine's
+own dpi setting (winecfg, Graphics), not your desktop's; left at Wine's default of 96 it counts as none, so it's 2.5
+there unless you set Wine's dpi or a size.
 
 ## Works with
 

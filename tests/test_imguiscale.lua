@@ -38,7 +38,7 @@ end
 local function load_addon(opts)
     opts = opts or {};
     local env = { style = new_style(opts.scale_all ~= false), display = opts.display, saved = 0, printed = {}, cb = {},
-                  stored = opts.stored, dpi = opts.dpi, };
+                  stored = opts.stored, dpi = opts.dpi, wine = opts.wine, };
     local mods = {
         common = true,
         chat = { header = function (n) return { append = function (_, m) return n .. ': ' .. m; end }; end,
@@ -51,9 +51,11 @@ local function load_addon(opts)
                      save = function () env.saved = env.saved + 1; end, },
         xiupdate = { start = function () end, step = function () end, command = function () return false; end, },
         xireport = { run = function (o) env.report = o.lines; return 'report'; end, },
-        -- Windows' DPI for the game window: env.dpi (nil: Windows cannot say, as GetDpiForWindow's 0)
+        -- the system's DPI for the game window: env.dpi (nil: none to read, as GetDpiForWindow's 0); env.wine: under Wine
         ffi = { cdef = function () end, cast = function (_, v) return v; end,
-                C = { GetDpiForWindow = function (hwnd) return (hwnd == 0x1234 and env.dpi) or 0; end, }, },
+                C = { GetDpiForWindow = function (hwnd) return (hwnd == 0x1234 and env.dpi) or 0; end,
+                      GetModuleHandleA = function (n) return n == 'ntdll.dll' and 0x77 or nil; end,
+                      GetProcAddress = function (h, n) return (h == 0x77 and n == 'wine_get_version' and env.wine) and 0x88 or nil; end, }, },
     };
     _G.AshitaCore = { GetProperties = function () return { GetFinalFantasyHwnd = function () return 0x1234; end }; end, };
     _G.require = function (n) if (mods[n] == nil) then error('unexpected require ' .. n); end return mods[n]; end
@@ -117,24 +119,45 @@ e = load_addon({ display = { 1920, 1080 }, stored = { scale = 1.75 } });
 e.cb.d3d_present();
 check(near(e.settings.scales['1920x1080'], 1.75), 'old settings: the scale kept for the first screen');
 
--- 5b. none set yet: Windows' own scale, followed and not kept until one is set
+-- 5b. none set yet: the system's own scale, followed and not kept until one is set
 e = load_addon({ display = { 2560, 1440 }, dpi = 120 });
-check(near(e.style.FontScaleDpi, 1.25), 'none set: Windows\' 125% at load');
+check(near(e.style.FontScaleDpi, 1.25), "none set: the system's 125% at load");
 e.cb.d3d_present();
-check(near(e.style.FontScaleDpi, 1.25), 'none set: Windows\' 125% on the first frame');
-check(next(e.settings.scales) == nil and e.settings.scale == nil, 'none set: Windows\' scale is not kept');
+check(near(e.style.FontScaleDpi, 1.25), "none set: the system's 125% on the first frame");
+check(next(e.settings.scales) == nil and e.settings.scale == nil, "none set: the system's scale is not kept");
 e.dpi = 192; e.display = { 3840, 2160 }; e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 2), 'none set, another screen at 200%: 2');
 e.cmd('/imguiscale report');
-check(type(e.report) == 'table' and tostring(e.report[1]):find('none saved, Windows 2.00', 1, true) ~= nil, 'report: none saved, Windows\' scale');
+check(type(e.report) == 'table' and tostring(e.report[1]):find('none saved, system 2.00', 1, true) ~= nil, "report: none saved, the system's scale");
 e.cmd('/imguiscale 2.5');
 check(near(e.settings.scales['3840x2160'], 2.5) and near(e.settings.scale, 2.5), 'one set: kept for its screen');
 e.display = { 2560, 1440 }; e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 1.65), 'once one is set, a new screen follows it by height (2.5 x 1440 / 2160)');
--- Windows cannot say (no window yet, or an older Windows): 2.5
+-- /imguiscale system: the system's scale for this screen, kept like a number; other screens' left alone
+e.dpi = 120; e.cmd('/imguiscale system');
+check(near(e.style.FontScaleDpi, 1.25) and near(e.settings.scales['2560x1440'], 1.25) and near(e.settings.scales['3840x2160'], 2.5),
+    "system: 1.25 kept for 1440, 2160's 2.5 kept");
+-- none to read (no window yet, or an older Windows): 2.5, and the command says so and changes nothing
 e = load_addon({ display = { 2560, 1440 } });
 e.cb.d3d_present();
-check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil, 'none set, no Windows scale: 2.5, not kept');
+check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil, 'none set, no system scale: 2.5, not kept');
+e.cmd('/imguiscale system');
+check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil and tostring(e.printed[#e.printed]):find('reports no display scale', 1, true) ~= nil,
+    'system with none to read: said, nothing changed');
+-- Wine (macOS, Linux): its default 96 says nothing (2.5, as before); a dpi set in winecfg is used
+e = load_addon({ display = { 5120, 2880 }, dpi = 96, wine = true });
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.5), 'Wine at its default 96: 2.5');
+e.cmd('/imguiscale system');
+check(tostring(e.printed[#e.printed]):find('winecfg', 1, true) ~= nil and next(e.settings.scales) == nil, 'Wine at 96: system points to winecfg, nothing kept');
+e.cmd('/imguiscale report');
+check(tostring(e.report[1]):find('system none (Wine)', 1, true) ~= nil, 'report under Wine: system none (Wine)');
+e = load_addon({ display = { 5120, 2880 }, dpi = 192, wine = true });
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2), 'Wine with 192 dpi set: 2');
+e = load_addon({ display = { 1920, 1080 }, dpi = 96 });
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1), 'Windows at 100%: 1');
 -- an odd DPI is rounded to a twentieth and clamped
 e = load_addon({ display = { 1920, 1080 }, dpi = 101 });
 check(near(e.style.FontScaleDpi, 1.05), 'DPI 101: 1.05');

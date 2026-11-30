@@ -6,6 +6,7 @@
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
+*   /imguiscale system   the system's own display scale (Windows' display setting, or Wine's dpi), saved like a number
 *   /imguiscale report   what a bug report needs (no paths or names), on the clipboard and in report.txt
 *   /imguiscale update [on|off|now]  the once-a-day check for a newer release on GitHub (it only tells you)
 *
@@ -13,12 +14,13 @@
 * when Ashita exposes it (otherwise only the text scales), always from a copy of the sizes taken at load, since
 * ImGui rounds each scaled size down to whole pixels. Unloading the addon puts both back.
 *
-* Where no scale is set yet, it starts at Windows' own scale for the game window (its display setting: 125% is 1.25).
+* Where no scale is set yet, it starts at the system's own display scale for the game window (Windows' display
+* setting: 125% is 1.25; under Wine, on macOS or Linux, Wine's dpi when it is set), else 2.5.
 --]]
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.5.0.3';
+addon.version   = '1.5.0.4';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
@@ -33,8 +35,9 @@ local style     = imgui.GetStyle();
 
 -- (scale: the last one set, on any screen, none until one is; scales: one for each screen size, by '<width>x<height>')
 local defaults = T{ scales = T{}, };
-local FALLBACK = 2.5;   -- (the starting scale where Windows cannot say its own)
-pcall(ffi.cdef, 'uint32_t GetDpiForWindow(void* hwnd);');
+local FALLBACK = 2.5;   -- (the starting scale where the system reports none)
+for _, d in ipairs({ 'uint32_t GetDpiForWindow(void* hwnd);', 'void* GetModuleHandleA(const char* name);',
+                     'void* GetProcAddress(void* mod, const char* name);', }) do pcall(ffi.cdef, d); end
 local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
 
 -- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped.
@@ -127,24 +130,39 @@ local function screen()
     return seen.key, h;
 end
 
--- Windows' own scale for the game window: its DPI over 96 (1.25 at 125%), as set in Windows' display settings for
--- that monitor; nil where Windows cannot say (no window yet, or Windows older than 10 1607). Asked only when a
--- starting scale is needed, never every frame.
-local function windows_scale()
+-- Whether the game runs under Wine (macOS, Linux; CrossOver, Proton and the like): Wine's ntdll has wine_get_version.
+local wine = nil;
+local function on_wine()
+    if (wine == nil) then
+        local ok, yes = pcall(function ()
+            local h = ffi.C.GetModuleHandleA('ntdll.dll');
+            return h ~= nil and ffi.C.GetProcAddress(h, 'wine_get_version') ~= nil;
+        end);
+        wine = (ok and yes == true);
+    end
+    return wine;
+end
+
+-- The system's own display scale for the game window: its DPI over 96 (1.25 at 125%). On Windows, the display
+-- setting for that monitor (Ashita runs per-monitor DPI aware). Under Wine it is Wine's own dpi setting (winecfg,
+-- Graphics), not the desktop's scaling, and 96 unless set there, so 96 under Wine says nothing. nil where there is
+-- none to read (no window yet, Windows older than 10 1607, Wine's unset 96). Asked only when needed, never every frame.
+local function system_scale()
     local ok, dpi = pcall(function ()
         local hwnd = AshitaCore:GetProperties():GetFinalFantasyHwnd();
         return tonumber(ffi.C.GetDpiForWindow(ffi.cast('void*', hwnd)));
     end);
     if (not ok or type(dpi) ~= 'number' or dpi <= 0) then return nil; end
+    if (dpi == 96 and on_wine()) then return nil; end
     return valid(math.floor(dpi / 96 * 20 + 0.5) / 20);
 end
 
--- The scale where none is set: Windows' own, else 2.5.
-local function start_scale() return windows_scale() or FALLBACK; end
+-- The scale where none is set: the system's own, else 2.5.
+local function start_scale() return system_scale() or FALLBACK; end
 
 -- The scale for a screen: the one set on it; else the one set on the screen nearest in height, as much smaller or
 -- bigger as this one is; else (settings from before 1.4) the last one set, kept for this screen; else (none set yet)
--- Windows' own scale, not kept: it follows Windows until a scale is set.
+-- the system's own scale, not kept: it follows the system until a scale is set.
 local function scale_for(key, h)
     local s = state.settings;
     if (type(s.scales) ~= 'table') then s.scales = T{}; end
@@ -198,9 +216,9 @@ ashita.events.register('command', 'command_cb', function (e)
     local a = (args[2] or ''):lower();
     if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
     if (a == 'report') then
-        local saved, win = valid(state.settings and state.settings.scale), windows_scale();
-        local lines = { ('scale %.2f now, %s saved, Windows %s%s'):fmt(state.applied, saved and ('%.2f'):fmt(saved) or 'none',
-            win and ('%.2f'):fmt(win) or 'unknown',
+        local saved, sys = valid(state.settings and state.settings.scale), system_scale();
+        local lines = { ('scale %.2f now, %s saved, system %s%s%s'):fmt(state.applied, saved and ('%.2f'):fmt(saved) or 'none',
+            sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
             (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
             or (not state.font and '; sizes only (no font scale found in this ImGui)') or '') };
         print(chat.header(addon.name):append(chat.message(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = lines }))));
@@ -210,9 +228,17 @@ ashita.events.register('command', 'command_cb', function (e)
     if (a == 'reset') then n = 1.0;
     elseif (a == '+') then n = valid(state.applied + 0.25);
     elseif (a == '-') then n = valid(state.applied - 0.25);
+    elseif (a == 'system') then
+        n = system_scale();
+        if (n == nil) then
+            print(chat.header(addon.name):append(chat.message(on_wine()
+                and 'Wine reports no display scale (its dpi is the default 96): set it in winecfg, Graphics, or set a size, /imguiscale <0.5 to 6>.'
+                or 'The system reports no display scale here: set a size, /imguiscale <0.5 to 6>.')));
+            return;
+        end
     else n = valid(a); end
     if (n == nil) then
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | report | update [on|off|now]'):fmt(state.applied,
+        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
             or (not state.font and ' (sizes only: no font scale found in this ImGui)') or ''))));
         return;
@@ -228,7 +254,7 @@ ashita.events.register('d3d_present', 'present_cb', function ()
         state.screen = key;
         local n = scale_for(key, h);           -- (one worked out from another screen's is not kept: it follows that one)
         -- (none kept yet but one set: settings from before 1.4, whose one scale goes to the screen it is first used on;
-        -- none set at all: Windows' scale, applied and not kept)
+        -- none set at all: the system's scale, applied and not kept)
         if (next(state.settings.scales) == nil and valid(state.settings.scale) ~= nil) then set_scale(n);
         elseif (n ~= state.applied) then apply(n); end
     end
