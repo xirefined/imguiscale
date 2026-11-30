@@ -11,7 +11,10 @@ a little with every change. Instead imguiscale copies every size it touches at l
 back and scales it once. Unloading the addon puts both back exactly. (Another addon that changes ImGui sizes after
 imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
-display size, looked at every frame); on a new one it starts from the nearest in height, in proportion.
+display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. With none set
+yet, the scale is Windows' own for the game window (`GetDpiForWindow` / 96, to a twentieth; Ashita runs per-monitor
+DPI aware, so this is the monitor's own setting), asked only when the screen changes and not saved, so it follows
+Windows until a scale is set. Where Windows can't say (no window yet, Windows older than 10 1607) it is 2.5.
 
 ## Build and install from source
 

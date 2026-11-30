@@ -12,11 +12,13 @@
 * Fonts: ImGui's FontScaleDpi (or FontGlobalScale on an older ImGui). Spacing and sizes: ImGui's ScaleAllSizes,
 * when Ashita exposes it (otherwise only the text scales), always from a copy of the sizes taken at load, since
 * ImGui rounds each scaled size down to whole pixels. Unloading the addon puts both back.
+*
+* Where no scale is set yet, it starts at Windows' own scale for the game window (its display setting: 125% is 1.25).
 --]]
 
 addon.name      = 'imguiscale';
 addon.author    = 'petreman';
-addon.version   = '1.5.0.2';
+addon.version   = '1.5.0.3';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
 
@@ -26,10 +28,13 @@ local imgui     = require 'imgui';
 local settings  = require 'settings';
 local update    = require 'xiupdate';
 local report    = require 'xireport';   -- (the suite's /imguiscale report: what an issue needs, on the clipboard)
+local ffi       = require 'ffi';
 local style     = imgui.GetStyle();
 
--- (scale: the last one set, on any screen; scales: one for each screen size, by '<width>x<height>')
-local defaults = T{ scale = 2.5, scales = T{}, };
+-- (scale: the last one set, on any screen, none until one is; scales: one for each screen size, by '<width>x<height>')
+local defaults = T{ scales = T{}, };
+local FALLBACK = 2.5;   -- (the starting scale where Windows cannot say its own)
+pcall(ffi.cdef, 'uint32_t GetDpiForWindow(void* hwnd);');
 local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
 
 -- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped.
@@ -122,8 +127,24 @@ local function screen()
     return seen.key, h;
 end
 
+-- Windows' own scale for the game window: its DPI over 96 (1.25 at 125%), as set in Windows' display settings for
+-- that monitor; nil where Windows cannot say (no window yet, or Windows older than 10 1607). Asked only when a
+-- starting scale is needed, never every frame.
+local function windows_scale()
+    local ok, dpi = pcall(function ()
+        local hwnd = AshitaCore:GetProperties():GetFinalFantasyHwnd();
+        return tonumber(ffi.C.GetDpiForWindow(ffi.cast('void*', hwnd)));
+    end);
+    if (not ok or type(dpi) ~= 'number' or dpi <= 0) then return nil; end
+    return valid(math.floor(dpi / 96 * 20 + 0.5) / 20);
+end
+
+-- The scale where none is set: Windows' own, else 2.5.
+local function start_scale() return windows_scale() or FALLBACK; end
+
 -- The scale for a screen: the one set on it; else the one set on the screen nearest in height, as much smaller or
--- bigger as this one is; else (none yet, or settings from before 1.4) the last one set, kept for this screen.
+-- bigger as this one is; else (settings from before 1.4) the last one set, kept for this screen; else (none set yet)
+-- Windows' own scale, not kept: it follows Windows until a scale is set.
 local function scale_for(key, h)
     local s = state.settings;
     if (type(s.scales) ~= 'table') then s.scales = T{}; end
@@ -137,7 +158,7 @@ local function scale_for(key, h)
             if (gap == nil or g < gap) then best, gap = math.floor(kv * h / kh * 20 + 0.5) / 20, g; end
         end
     end
-    return valid(best) or valid(s.scale) or defaults.scale, false;
+    return valid(best) or valid(s.scale) or start_scale(), false;
 end
 
 -- Sets, applies and saves the scale.
@@ -155,7 +176,7 @@ settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
         state.screen = nil;                    -- (another character's: this screen's looked up at the next frame)
-        apply(valid(s.scale) or defaults.scale);   -- (until then, or where the screen's size cannot be read)
+        apply(valid(s.scale) or start_scale());   -- (until then, or where the screen's size cannot be read)
     end
     settings.save();
 end);
@@ -163,7 +184,7 @@ end);
 ashita.events.register('load', 'load_cb', function ()
     update.start('xirefined/imguiscale');
     state.settings = settings.load(defaults);
-    apply(valid(state.settings.scale) or defaults.scale);   -- (until the first frame tells the screen's size)
+    apply(valid(state.settings.scale) or start_scale());   -- (until the first frame tells the screen's size)
 end);
 
 ashita.events.register('unload', 'unload_cb', function ()
@@ -177,7 +198,9 @@ ashita.events.register('command', 'command_cb', function (e)
     local a = (args[2] or ''):lower();
     if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
     if (a == 'report') then
-        local lines = { ('scale %.2f now, %.2f saved%s'):fmt(state.applied, state.settings and state.settings.scale or 0,
+        local saved, win = valid(state.settings and state.settings.scale), windows_scale();
+        local lines = { ('scale %.2f now, %s saved, Windows %s%s'):fmt(state.applied, saved and ('%.2f'):fmt(saved) or 'none',
+            win and ('%.2f'):fmt(win) or 'unknown',
             (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
             or (not state.font and '; sizes only (no font scale found in this ImGui)') or '') };
         print(chat.header(addon.name):append(chat.message(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = lines }))));
@@ -204,7 +227,9 @@ ashita.events.register('d3d_present', 'present_cb', function ()
     if (key ~= nil and key ~= state.screen and state.settings ~= nil) then
         state.screen = key;
         local n = scale_for(key, h);           -- (one worked out from another screen's is not kept: it follows that one)
-        -- (none kept yet: settings from before 1.4, whose one scale goes to the screen it is first used on)
-        if (next(state.settings.scales) == nil) then set_scale(n); elseif (n ~= state.applied) then apply(n); end
+        -- (none kept yet but one set: settings from before 1.4, whose one scale goes to the screen it is first used on;
+        -- none set at all: Windows' scale, applied and not kept)
+        if (next(state.settings.scales) == nil and valid(state.settings.scale) ~= nil) then set_scale(n);
+        elseif (n ~= state.applied) then apply(n); end
     end
 end);

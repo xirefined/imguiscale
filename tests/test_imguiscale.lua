@@ -38,7 +38,7 @@ end
 local function load_addon(opts)
     opts = opts or {};
     local env = { style = new_style(opts.scale_all ~= false), display = opts.display, saved = 0, printed = {}, cb = {},
-                  stored = opts.stored, };
+                  stored = opts.stored, dpi = opts.dpi, };
     local mods = {
         common = true,
         chat = { header = function (n) return { append = function (_, m) return n .. ': ' .. m; end }; end,
@@ -50,8 +50,12 @@ local function load_addon(opts)
                          if (type(s.scales) ~= 'table') then s.scales = T{}; end env.settings = s; return s; end,
                      save = function () env.saved = env.saved + 1; end, },
         xiupdate = { start = function () end, step = function () end, command = function () return false; end, },
-        xireport = { run = function () return 'report'; end, },
+        xireport = { run = function (o) env.report = o.lines; return 'report'; end, },
+        -- Windows' DPI for the game window: env.dpi (nil: Windows cannot say, as GetDpiForWindow's 0)
+        ffi = { cdef = function () end, cast = function (_, v) return v; end,
+                C = { GetDpiForWindow = function (hwnd) return (hwnd == 0x1234 and env.dpi) or 0; end, }, },
     };
+    _G.AshitaCore = { GetProperties = function () return { GetFinalFantasyHwnd = function () return 0x1234; end }; end, };
     _G.require = function (n) if (mods[n] == nil) then error('unexpected require ' .. n); end return mods[n]; end
     _G.addon = { path = './' };
     _G.ashita = { events = { register = function (ev, _, fn) env.cb[ev] = fn; end, }, };
@@ -112,6 +116,30 @@ check(near(e.style.FontScaleDpi, 2.25), 'a size too small to be the screen: left
 e = load_addon({ display = { 1920, 1080 }, stored = { scale = 1.75 } });
 e.cb.d3d_present();
 check(near(e.settings.scales['1920x1080'], 1.75), 'old settings: the scale kept for the first screen');
+
+-- 5b. none set yet: Windows' own scale, followed and not kept until one is set
+e = load_addon({ display = { 2560, 1440 }, dpi = 120 });
+check(near(e.style.FontScaleDpi, 1.25), 'none set: Windows\' 125% at load');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1.25), 'none set: Windows\' 125% on the first frame');
+check(next(e.settings.scales) == nil and e.settings.scale == nil, 'none set: Windows\' scale is not kept');
+e.dpi = 192; e.display = { 3840, 2160 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2), 'none set, another screen at 200%: 2');
+e.cmd('/imguiscale report');
+check(type(e.report) == 'table' and tostring(e.report[1]):find('none saved, Windows 2.00', 1, true) ~= nil, 'report: none saved, Windows\' scale');
+e.cmd('/imguiscale 2.5');
+check(near(e.settings.scales['3840x2160'], 2.5) and near(e.settings.scale, 2.5), 'one set: kept for its screen');
+e.display = { 2560, 1440 }; e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1.65), 'once one is set, a new screen follows it by height (2.5 x 1440 / 2160)');
+-- Windows cannot say (no window yet, or an older Windows): 2.5
+e = load_addon({ display = { 2560, 1440 } });
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil, 'none set, no Windows scale: 2.5, not kept');
+-- an odd DPI is rounded to a twentieth and clamped
+e = load_addon({ display = { 1920, 1080 }, dpi = 101 });
+check(near(e.style.FontScaleDpi, 1.05), 'DPI 101: 1.05');
+e = load_addon({ display = { 1920, 1080 }, dpi = 9999 });
+check(near(e.style.FontScaleDpi, 6), 'DPI 9999: clamped to 6');
 
 -- 6. no ScaleAllSizes in this Ashita: text only, sizes left as they were
 e = load_addon({ scale_all = false });
