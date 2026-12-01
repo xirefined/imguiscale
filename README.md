@@ -47,7 +47,7 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 
 | Command | What it does |
 |---|---|
-| `/imguiscale` | Says the current size |
+| `/imguiscale` | Says the version running and when it loaded, then the current size |
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
 | `/imguiscale +` / `/imguiscale -` | Makes it one step (0.25) bigger or smaller |
 | `/imguiscale reset` | Goes back to normal size (1) |

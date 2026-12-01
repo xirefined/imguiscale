@@ -1,0 +1,2 @@
+- `/imguiscale` starts with the version running and when it loaded.
+- For contributors: AGENTS.md: facts about Ashita and ImGui come from measuring them, and a check of a fix is of the build that has it (`/imguiscale` says which).

@@ -245,5 +245,20 @@ check(near(e.style.FontScaleDpi, 2.5) and e.style.WindowRounding == 7, 'no Scale
 e.cmd('/imguiscale');
 check(tostring(e.printed[#e.printed]):find('text only', 1, true) ~= nil, 'no ScaleAllSizes: the usage line says text only');
 
+-- 7. /imguiscale starts with the build running and when it loaded (a check of a fix is of the build that has it):
+-- the version is addon.version (install.ps1 stamps the build's into the installed copy), the time the load's
+local real_date = os.date;
+os.date = function (f, ...) if (f == '%H:%M:%S') then return '10:41:07'; end return real_date(f, ...); end
+e = load_addon();
+os.date = function (f, ...) if (f == '%H:%M:%S') then return '11:59:59'; end return real_date(f, ...); end
+addon.version = '1.5.1.6';   -- (as install.ps1's stamp leaves it)
+e.cmd('/imguiscale');
+os.date = real_date;
+check(e.printed[#e.printed - 1] == 'imguiscale: imguiscale 1.5.1.6 running, loaded at 10:41:07.', 'status: the build and its load time first');
+check(tostring(e.printed[#e.printed]):find('imguiscale: Scale 2.50', 1, true) == 1, 'status: then the scale');
+local n = #e.printed;
+e.cmd('/imguiscale 2'); e.cmd('/imguiscale nonsense');
+check(#e.printed == n + 2, 'a size set, or a mistyped word: no build line');
+
 io.write(('imguiscale: %d checks, %d failed\n'):format(checks, fails));
 os.exit(fails == 0 and 0 or 1);

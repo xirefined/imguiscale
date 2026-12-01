@@ -78,7 +78,9 @@ Checks the Lua (LuaJIT, in WSL) and copies it to `addons\imguiscale`. The Ashita
 `IMGUISCALE_ASHITA`, from the environment or from `local.env` beside the README (not committed), one line:
 `IMGUISCALE_ASHITA=<folder>`. The installed `imguiscale.lua` is marked with this checkout's build version (Python 3
 and git: `python tools/xiver.py build`): the release at its tag, else the release and how many commits along main's
-line it is from it (1.5.0.7). The repo's own files always hold the last release's.
+line it is from it (1.5.0.7). The repo's own files always hold the last release's. One run works out the version once
+and stamps it into `imguiscale.lua`, the only file that holds one (`xiupdate.lua` and `xireport.lua` read
+`addon.version`). After `/addon reload imguiscale`, `/imguiscale` says the build running and when it loaded.
 
 ## Release
 

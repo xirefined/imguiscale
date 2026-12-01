@@ -2,7 +2,7 @@
 * imguiscale - scales Ashita's ImGui windows (fonts and spacing) for high-DPI screens, where Ashita draws its
 * windows at 1x (on a 4K screen at 300% Windows scaling, a fraction of the size the rest of Windows is).
 *
-*   /imguiscale          shows the current scale
+*   /imguiscale          shows the build running and when it loaded, then the current scale
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
@@ -236,6 +236,7 @@ ashita.events.register('load', 'load_cb', function ()
     update.start('xirefined/imguiscale');
     state.settings = settings.load(defaults);
     apply(last_scale(state.settings));
+    state.loaded_at = os.date('%H:%M:%S');
 end);
 
 -- The one write off the drawing thread: no frame comes after an unload. Only if the style was ever changed.
@@ -276,6 +277,10 @@ ashita.events.register('command', 'command_cb', function (e)
         return;
     else n = valid(a); end
     if (n == nil) then
+        -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
+        if (a == '') then
+            print(chat.header(addon.name):append(chat.message(('imguiscale %s running, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'))));
+        end
         print(chat.header(addon.name):append(chat.message(('Scale %.2f%s%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
             state.follow and ', following the system\'s display scale' or '',
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')

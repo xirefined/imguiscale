@@ -19,6 +19,14 @@ An [Ashita v4](https://www.ashitaxi.com/) addon: Ashita's windows, and every add
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
+   - **Facts about Ashita and ImGui come from measuring them, never a guess:** which thread runs a callback, which
+     style fields this Ashita's ImGui has and what `ScaleAllSizes` does to them, what DPI Windows or Wine reports, what
+     a value does across a reload or a screen change. Measure them (`/imguiscale report`, a log of the value each frame
+     on the test server) before building on them, and say where each came from. Not measurable yet? Say so and measure
+     first; don't ship a guess as a fact.
+   - **A picture or measurement of a fix is of the build that has it:** `/imguiscale` starts with the build running and
+     when it loaded. Reload after installing (`/addon reload imguiscale`), and check that line before asking anyone to
+     look.
 4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (`- For contributors:`
    for lines only contributors care about). Never edit `CHANGELOG.md` or `addon.version`: a release writes them. A
    build's version (1.5.0.7) comes from git when it is installed, never a commit. A release is made only when the
