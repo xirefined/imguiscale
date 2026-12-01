@@ -16,12 +16,30 @@ form there too.
 
 ## Code
 
-**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves; else point it there).
+**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
+else point it there).
 
-- **The addon** is Lua: edit it in Ashita's folder or copy it there, then `/addon reload imguiscale`.
-- **Tests:** `bash tests/run.sh` (LuaJIT). GitHub runs them on every pull request.
-- A pull request says what it fixes or does better, how it was checked, and the lines for the changelog. AI-written code is accepted if it is stated
-  and has been run.
+Open an issue before anything bigger than a fix, so no one's work is wasted. The maintainer reads every issue and pull
+request; a reply within a week is normal. How the code works, and where each part lives: [TECHNICAL.md](TECHNICAL.md).
+
+### Your first pull request
+
+1. Fork the repository on GitHub, clone your fork, and make a branch for your change.
+2. Install the tools, in Linux or WSL (Ubuntu): `sudo apt install luajit python3`.
+3. Run the tests: `bash tests/run.sh`. They need no game.
+4. Make your change. `bash tools/release.sh check` runs every check.
+5. Try it in game: `.\tools\install.ps1 -Ashita <your Ashita folder>` checks the Lua and copies imguiscale into
+   `addons\imguiscale`. Then `/addon reload imguiscale`. `IMGUISCALE_ASHITA=<folder>` in `local.env` beside the README
+   (not committed) saves typing the folder.
+6. Add a line for players at the end of `## Unreleased`, at the top of CHANGELOG.md (if the heading isn't there, add
+   it). Lines only contributors care about start `- For contributors:`. Leave the version as it is: the maintainer
+   sets it when merging.
+7. Open a pull request saying what it fixes or does better, and how you checked it. GitHub runs the tests on it.
+
+For a change to the Lua alone, there's a quicker loop: edit the files in your game's `addons\imguiscale` folder, type
+`/addon reload imguiscale`, then copy the files back to your clone.
+
+AI-written code is accepted if it is stated and has been run.
 
 ## Releases
 
