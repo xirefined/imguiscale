@@ -1,4 +1,5 @@
 build/
 local.env
 *.bak
-.claude/
+.claude/*
+!.claude/settings.json

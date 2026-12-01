@@ -49,7 +49,7 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 |---|---|
 | `/imguiscale` | Says the current size |
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
-| `/imguiscale +` / `-` | Makes it one step (0.25) bigger or smaller |
+| `/imguiscale +` / `/imguiscale -` | Makes it one step (0.25) bigger or smaller |
 | `/imguiscale reset` | Goes back to normal size (1) |
 | `/imguiscale system` | Follows your system's display scale on this screen size. Setting a size stops it |
 | `/imguiscale report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
