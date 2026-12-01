@@ -16,16 +16,30 @@ form there too.
 
 ## Code
 
-**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves; else point it there).
+**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
+else point it there).
 
-- **The addon** is Lua: edit it in Ashita's folder or copy it there, then `/addon reload imguiscale`.
-- **Tests:** `bash tools/ci.sh` (LuaJIT, Python 3): every check that needs no game. GitHub runs it on every push and
-  pull request.
-- **What changes for players** goes in a small file of its own, `changes/<name>.md`: the changelog's lines as they
-  should read ([how](changes/README.md)). Leave CHANGELOG.md and the version alone: a release writes them, and a pull
-  request that touches either is refused.
-- A pull request says what it fixes or does better and how it was checked. AI-written code is accepted if it is stated
-  and has been run.
+Open an issue before anything bigger than a fix, so no one's work is wasted. The maintainer reads every issue and pull
+request; a reply within a week is normal. How the code works, and where each part lives: [TECHNICAL.md](TECHNICAL.md).
+
+### Your first pull request
+
+1. Fork the repository on GitHub, clone your fork, and make a branch for your change.
+2. Install the tools, in Linux or WSL (Ubuntu): `sudo apt install luajit python3`.
+3. Run the tests: `bash tools/ci.sh`. It runs every check, and none needs the game.
+4. Make your change, and run them again.
+5. Try it in game: `.\tools\install.ps1 -Ashita <your Ashita folder>` checks the Lua and copies imguiscale into
+   `addons\imguiscale` (it needs Python 3 on Windows, for the build's version). Then `/addon reload imguiscale`.
+   `IMGUISCALE_ASHITA=<folder>` in `local.env` beside the README (not committed) saves typing the folder.
+6. Say what changes for players in a small file of its own, `changes/<name>.md`: the changelog's lines as they should
+   read ([how](changes/README.md)). Lines only contributors care about start `- For contributors:`. Leave CHANGELOG.md
+   and the version alone: a release writes them, and a pull request that touches either is refused.
+7. Open a pull request saying what it fixes or does better, and how you checked it. GitHub runs the tests on it.
+
+For a change to the Lua alone, there's a quicker loop: edit the files in your game's `addons\imguiscale` folder, type
+`/addon reload imguiscale`, then copy the files back to your clone.
+
+AI-written code is accepted if it is stated and has been run.
 
 ## Releases
 
