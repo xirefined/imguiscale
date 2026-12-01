@@ -10,8 +10,8 @@ Ashita v4 only · pre-release · MIT · changes no game files · checks GitHub o
 
 - **Every Ashita window scaled up together**: Ashita's own and every addon's, text and layout alike.
 - **One size for each screen size**, remembered for each character.
-- **Your system's display scale, followed** (next release). Until you choose a size, imguiscale uses the scale set in
-  Windows for that monitor.
+- **Your system's display scale, followed.** Until you choose a size, imguiscale uses the scale set in Windows for
+  that monitor.
 - **Everything back to normal size** when you unload it.
 
 ## Requirements
@@ -51,7 +51,7 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen) |
 | `/imguiscale +` / `-` | Makes it one step (0.25) bigger or smaller |
 | `/imguiscale reset` | Goes back to normal size (1) |
-| `/imguiscale system` | Follows your system's display scale on this screen size (next release). Setting a size stops it |
+| `/imguiscale system` | Follows your system's display scale on this screen size. Setting a size stops it |
 | `/imguiscale report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
 | `/imguiscale update on` / `off` / `now` | Turns the daily check for a newer release on or off, or checks at once |
 
@@ -60,10 +60,10 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 - **Where they're kept:** for each character, in `config\addons\imguiscale\<character>\` in your Ashita folder.
 - **One size for each screen size** you play on. On a screen size it hasn't seen, it starts from the size kept for the
   nearest one, made bigger or smaller with the screen.
-- **Before you choose a size,** it's 2.5. From the next release, it follows your system's display scale instead: on
-  Windows, Settings > Display > Scale, where 125% is 1.25. Moving the game to another monitor, or changing that
+- **Before you choose a size,** it follows your system's display scale: on Windows, Settings > Display > Scale, where
+  125% is 1.25. Moving the game to another monitor, or changing that
   setting, is followed within a second. Where the system reports no scale, it's 2.5.
-- **Under Wine** (macOS, Linux; next release), the system's scale is Wine's dpi setting (winecfg > Graphics), not your
+- **Under Wine** (macOS, Linux), the system's scale is Wine's dpi setting (winecfg > Graphics), not your
   desktop's. At Wine's default of 96 it counts as none, so the size is 2.5 until you set Wine's dpi or a size.
 
 ## Works with
