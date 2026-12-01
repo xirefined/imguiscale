@@ -1,3 +1,5 @@
+- The first release published on GitHub: a preview, for testing, and reports are what it is for. What it does is in the
+  README ("What you get"); the changes before it are in the sections below (1.5.0 was not published).
 - A little less work each frame: the screen's size is still checked every frame, but its name is made only when it
   changes.
 - The update check costs a frame almost nothing once it is done: whether the release it found is newer than yours
