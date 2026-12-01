@@ -2,6 +2,46 @@
 
 How it scales, and how to build and release it. For installing and using imguiscale, see the [README](README.md).
 
+## Map
+
+### Contents
+
+- [How it scales](#how-it-scales) says how fonts and sizes are scaled, when the style is written, and where the scale
+  comes from.
+- [Build and install from source](#build-and-install-from-source) gives the install command and the version it stamps.
+- [Release](#release) gives the release checks and how a release is made on GitHub.
+
+### Codemap
+
+| Path | What lives there |
+|---|---|
+| `addon/imguiscale/imguiscale.lua` | The whole addon. It holds the commands, the saved scale for each screen size, the system's scale, and the writes to ImGui's style. |
+| `addon/imguiscale/xiupdate.lua`, `addon/imguiscale/xireport.lua` | The suite's update check and bug report. |
+| `tests/test_imguiscale.lua` | The addon on stand-ins for Ashita and ImGui: the copy and restore, the clamp, the scales per screen, no `ScaleAllSizes`. |
+| `tests/run.sh` | Loads every addon file and runs the Lua tests. |
+| `tests/test_xireport.lua`, `tests/lua51_check.lua` | The suite's tests. The second checks Windower's files, finds none here, and passes. |
+| `tools/install.ps1` | Checks the Lua and copies the addon into Ashita, stamped with this checkout's build. |
+| `tools/ci.sh` | The checks that need no game. GitHub runs them on every push and pull request. |
+| `tools/release.sh` | Packs a release's zip into `build/release/`. |
+| `tools/xiver.py`, `tools/test_xiver.py` | The version and changelog tool, and its test. |
+| `changes/` | One file per change waiting for the next release. `changes/README.md` says how to write one. |
+| `.github/workflows/` | `checks.yml` runs on every push and pull request; `prepare-release.yml` and `release.yml` make a release. |
+
+### Invariants
+
+- **Invariant:** ImGui's style is written only in `d3d_present`, by `write()`. The load, the commands and the settings
+  callback only record the scale (`apply()`). The unload is the one exception, and writes only if the style was ever
+  changed.
+- **Invariant:** every size is scaled from the copy taken at the first write, never from what the style holds now.
+  `write()` puts the copy back, then scales it once.
+- **Invariant:** imguiscale has no DLL and reads no game memory. It changes only ImGui's style and IO. From Windows it
+  asks only the game window's DPI, and whether `ntdll.dll` has `wine_get_version`.
+- **Invariant:** the repo's `imguiscale.lua` always holds the last release's version. `tools/install.ps1` stamps a
+  build's version only into the installed copy, and a pull request that sets the version is refused.
+- **Invariant:** the suite's shared files are changed only in xihdui, whose `tools/suite.py` copies them here. They
+  are `addon/imguiscale/xiupdate.lua`, `addon/imguiscale/xireport.lua`, `tests/lua51_check.lua`,
+  `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py` and the three workflows.
+
 ## How it scales
 
 Fonts are scaled through ImGui's `FontScaleDpi` (`FontGlobalScale` on an ImGui older than 1.92), spacing and sizes
@@ -24,9 +64,8 @@ per-monitor DPI aware, so on Windows this is the monitor's own setting), not sav
 scale is set. `/imguiscale system` keeps `system` for the screen (and as `scale`) instead of a number: that screen,
 and a new one nearest to it, follow the system. While the system is followed, its scale is read at each start and
 change of screen, and again every 60 frames (one `GetDpiForWindow`), so another monitor at the same size or a new
-system setting is followed. Where there is
-none to read (no window yet, Windows older than 10 1607) it is 2.5. Under Wine (found by `wine_get_version` in its
-ntdll) the DPI is Wine's own setting (winecfg, Graphics), not the desktop's scaling; Wine's default 96 is taken as
+system setting is followed. Where there is none to read (no window yet, Windows older than 10 1607) it is 2.5.
+Under Wine (found by `wine_get_version` in its ntdll) the DPI is Wine's own setting (winecfg, Graphics), not the desktop's scaling; Wine's default 96 is taken as
 none, so an unconfigured Wine starts at 2.5 as before. Not yet tried under Wine.
 
 ## Build and install from source
