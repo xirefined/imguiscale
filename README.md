@@ -91,6 +91,19 @@ there unless you set Wine's dpi or a size.
 
 `/addon unload imguiscale`, delete `addons\imguiscale`, and remove the line from your Ashita script.
 
+## Build it yourself
+
+imguiscale is Lua only: nothing is compiled. In Linux or WSL (Ubuntu: `sudo apt install luajit python3`), from a clone
+at a release tag (main carries a build number between releases, and the packer refuses it):
+
+```bash
+git checkout v<version>
+bash tools/release.sh       # checks and tests, packs build/release/imguiscale-<version>.zip
+```
+
+`bash tests/run.sh` runs the tests alone; none needs the game. GitHub builds each release's zip the same way from its
+tag (`.github/workflows/release.yml`). More: [TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
+
 ## Contributing
 
 Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md).
