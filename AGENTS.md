@@ -10,27 +10,31 @@ An [Ashita v4](https://www.ashitaxi.com/) addon: Ashita's windows, and every add
 | Folder | Contents |
 |---|---|
 | `addon/imguiscale/` | Lua (LuaJIT): `imguiscale.lua` |
-| `tests/`, `tools/` | the tests, installing, the version and releases (`version.py`, `release.sh`) |
-| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua` | shared by the seven, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
+| `tests/`, `tools/` | the tests (`tools/ci.sh` runs them all), installing (`install.ps1`), packing a release (`release.sh`) |
+| `changes/` | one file per change, its changelog lines, until a release gathers them (`changes/README.md`) |
+| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py`, `.github/workflows/` | shared by the seven, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
 
 ## Making a change
 
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
-4. Add the change's lines for players at the end of `## Unreleased` in `CHANGELOG.md` (`- For contributors:` for
-   lines only contributors care about), and raise the build number: `python tools/version.py next` (1.5.0 -> 1.5.0.1).
-   A release is the maintainer's own step; pushing its tag makes the GitHub release (CONTRIBUTING.md, "Releases").
+4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (`- For contributors:`
+   for lines only contributors care about). Never edit `CHANGELOG.md` or `addon.version`: a release writes them. A
+   build's version (1.5.0.7) comes from git when it is installed, never a commit. A release is made only when the
+   maintainer asks, on GitHub (CONTRIBUTING.md, "Releases").
 
 ## Checks
 
 | Check | Command | Who |
 |---|---|---|
 | Lua tests | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
-| Every check a release runs (the Lua, the tests, `tools/test_version.py`) | `bash tools/release.sh check` | anyone |
-| A syntax check, then copies the addon to Ashita | `tools\install.ps1` | anyone with Ashita |
+| Every check that needs no game (the Lua, the tests, nothing that must not be shared) | `bash tools/ci.sh` | anyone |
+| The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | anyone |
+| A syntax check, then copies the addon to Ashita, marked with the build's version | `tools\install.ps1` | anyone with Ashita |
 
-GitHub runs the checks marked anyone, and refuses game files and built files. Installing: `tools\install.ps1`.
+GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request (refusing game files and built
+files), and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
 
 ## Rules specific to imguiscale
 

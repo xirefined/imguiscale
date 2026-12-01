@@ -110,14 +110,14 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 ## Build it yourself
 
 imguiscale is Lua only: nothing is compiled. In Linux or WSL (Ubuntu: `sudo apt install luajit python3`), from a clone
-at a release tag (main carries a build number between releases, and the packer refuses it):
+at a release tag (between releases main holds changes not yet released, and the packer refuses it):
 
 ```bash
 git checkout v<version>
 bash tools/release.sh       # checks and tests, packs build/release/imguiscale-<version>.zip
 ```
 
-`bash tests/run.sh` runs the tests alone; none needs the game. GitHub builds each release's zip the same way from its
+`bash tools/ci.sh` runs the tests alone; none needs the game. GitHub builds each release's zip the same way from its
 tag (`.github/workflows/release.yml`). More: [TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
 
 ## Contributing
