@@ -42,7 +42,9 @@ for _, d in ipairs({ 'uint32_t GetDpiForWindow(void* hwnd);', 'void* GetModuleHa
                      'void* GetProcAddress(void* mod, const char* name);', }) do pcall(ffi.cdef, d); end
 local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
 
--- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped.
+-- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped. _MainScale
+-- (ImGui 1.92) is not a size, but ScaleAllSizes multiplies it too: copied and put back with the sizes, it says the
+-- scale in use, not every scale ever set multiplied together, and is back as it was after an unload.
 local fields = T{
     'WindowPadding', 'WindowRounding', 'WindowMinSize', 'WindowBorderHoverPadding', 'ChildRounding',
     'PopupRounding', 'FramePadding', 'FrameRounding', 'ItemSpacing', 'ItemInnerSpacing', 'CellPadding',
@@ -51,7 +53,7 @@ local fields = T{
     'TabMinWidthBase', 'TabMinWidthShrink', 'TabMinWidthForCloseButton', 'TabCloseButtonMinWidthSelected',
     'TabCloseButtonMinWidthUnselected', 'TabBarOverlineSize', 'TreeLinesRounding', 'DragDropTargetRounding',
     'DragDropTargetPadding', 'ColorMarkerSize', 'SeparatorTextPadding', 'DockingSeparatorSize',
-    'DisplayWindowPadding', 'DisplaySafeAreaPadding', 'MouseCursorScale',
+    'DisplayWindowPadding', 'DisplaySafeAreaPadding', 'MouseCursorScale', '_MainScale',
 };
 
 -- The font scale: FontScaleDpi (ImGui 1.92+), else the IO's FontGlobalScale, else none (font = false).

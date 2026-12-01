@@ -1,0 +1,1 @@
+- ImGui's `_MainScale` is put back with the sizes at each change and at unload, instead of growing with every size set and staying changed after unloading.

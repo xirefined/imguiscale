@@ -19,14 +19,15 @@ function T(t) return setmetatable(t or {}, tmeta); end
 string.fmt = string.format;
 string.args = function (s) local a = {}; for w in s:gmatch('%S+') do a[#a + 1] = w; end return a; end
 
--- an ImGui style with sizes: ScaleAllSizes truncates each, as ImGui does
+-- an ImGui style with sizes: ScaleAllSizes truncates each, as ImGui does, and multiplies _MainScale (ImGui 1.92)
 local function new_style(with_scale_all)
     local s = { FontScaleDpi = 1.0, WindowRounding = 7, ScrollbarSize = 14, IndentSpacing = 21,
-                WindowPadding = { x = 8, y = 8 }, ItemSpacing = { x = 8, y = 4 }, };
+                WindowPadding = { x = 8, y = 8 }, ItemSpacing = { x = 8, y = 4 }, _MainScale = 1.0, };
     if (with_scale_all) then
         s.ScaleAllSizes = function (self, f)
             for k, v in pairs(self) do
-                if (type(v) == 'number' and k ~= 'FontScaleDpi') then self[k] = math.floor(v * f);
+                if (k == '_MainScale') then self[k] = v * f;
+                elseif (type(v) == 'number' and k ~= 'FontScaleDpi') then self[k] = math.floor(v * f);
                 elseif (type(v) == 'table') then v.x, v.y = math.floor(v.x * f), math.floor(v.y * f); end
             end
         end;
@@ -106,9 +107,12 @@ check(not e.cmd('/other 2'), 'another command is left alone');
 e.cmd('/imguiscale reset'); check(near(e.settings.scale, 1) and e.style.WindowRounding == 7, 'reset: 1, the sizes as at load');
 
 -- 4. unload puts everything back exactly
+e.cmd('/imguiscale 2'); e.cmd('/imguiscale 3'); e.cmd('/imguiscale 2'); e.cmd('/imguiscale 1.25');
+check(near(e.style._MainScale, 1.25), '_MainScale: the scale in use, not every one set multiplied (' .. tostring(e.style._MainScale) .. ')');
 e.cmd('/imguiscale 2.6'); e.cb.unload();
 check(near(e.style.FontScaleDpi, 1) and e.style.WindowRounding == 7 and e.style.WindowPadding.x == 8 and
     e.style.ItemSpacing.y == 4 and e.style.IndentSpacing == 21, 'unload: the sizes and font as they were');
+check(near(e.style._MainScale, 1), 'unload: _MainScale as it was');
 
 -- 4b. the style is changed only at a frame (the drawing thread), never from the load, a command or a character's settings
 e = load_addon({ no_frame = true });

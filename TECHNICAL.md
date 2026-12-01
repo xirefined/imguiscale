@@ -48,7 +48,9 @@ Fonts are scaled through ImGui's `FontScaleDpi` (`FontGlobalScale` on an ImGui o
 through `ScaleAllSizes` when Ashita exposes it (otherwise only the text scales; `/imguiscale` says so).
 `ScaleAllSizes` rounds each size down to whole pixels, so scaling by the ratio to the last scale would wear them down
 a little with every change. Instead imguiscale copies every size it touches at its first frame, and each change puts
-the copy back and scales it once. Unloading the addon puts both back exactly.
+the copy back and scales it once. Unloading the addon puts both back exactly. ImGui 1.92's `ScaleAllSizes` also
+multiplies the style's `_MainScale`, which is copied and put back with the sizes, so it holds the scale in use rather
+than every scale set multiplied together. (Whether anything in Ashita's ImGui reads it is not measured.)
 
 The style is written only in `d3d_present`, on the thread that draws. Ashita runs an addon's load, unload and
 commands (and the settings library's callbacks) on another thread, ImGui isn't made for two threads, and other
