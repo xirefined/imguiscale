@@ -4,15 +4,11 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it is
 
-An [Ashita v4](https://www.ashitaxi.com/) addon: Ashita's windows, and every addon's settings window, at a size you choose. Lua only: no DLL, nothing built. **No game file is changed.** Details:
-[TECHNICAL.md](TECHNICAL.md). One of a suite of seven that work alone or together: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys.
+imguiscale, of the xirefined suite, for Ashita v4. How it works and where each part lives: the Map in
+[TECHNICAL.md](TECHNICAL.md). **No game file is changed.**
 
-| Folder | Contents |
-|---|---|
-| `addon/imguiscale/` | Lua (LuaJIT): `imguiscale.lua` |
-| `tests/`, `tools/` | the tests (`tools/ci.sh` runs them all), installing (`install.ps1`), packing a release (`release.sh`) |
-| `changes/` | one file per change, its changelog lines, until a release gathers them (`changes/README.md`) |
-| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py`, `.github/workflows/` | shared by the seven, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
+The suite's shared files (TECHNICAL.md's Invariants list them: `xireport.lua`, `xiupdate.lua`, `xiver.py` and others,
+and the workflows) are changed only in xihdui, then copied here by `python tools/suite.py sync` there.
 
 ## Making a change
 
@@ -48,7 +44,8 @@ files), and refuses a pull request that sets a version or edits CHANGELOG.md. In
 
 - Sizes are always scaled from a copy of the originals, never from the last scaled ones (they drift).
 - A scale is checked before it is used (a number, finite, in range). Unloading puts everything back.
-- xihdui's settings can set it (`Ashita windows`): what it reads and writes there is a contract between the two.
+- xihdui's settings can set it (`Ashita windows`): what it reads and writes there is a contract between the two
+  (TECHNICAL.md, "With xihdui"). A new option of imguiscale's gets a matching control there.
 - It has no short command.
 
 ## Docs: part of every change

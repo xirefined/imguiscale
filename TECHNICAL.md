@@ -7,7 +7,7 @@ How it scales, and how to build and release it. For installing and using imguisc
 ### Contents
 
 - [How it scales](#how-it-scales) says how fonts and sizes are scaled, when the style is written, and where the scale
-  comes from.
+  comes from; [With xihdui](#with-xihdui) what xihdui's settings rely on.
 - [Build and install from source](#build-and-install-from-source) gives the install command and the version it stamps.
 - [Release](#release) gives the release checks and how a release is made on GitHub.
 
@@ -34,8 +34,9 @@ How it scales, and how to build and release it. For installing and using imguisc
   changed.
 - **Invariant:** every size is scaled from the copy taken at the first write, never from what the style holds now.
   `write()` puts the copy back, then scales it once.
-- **Invariant:** imguiscale has no DLL and reads no game memory. It changes only ImGui's style and IO. From Windows it
-  asks only the game window's DPI, and whether `ntdll.dll` has `wine_get_version`.
+- **Invariant:** imguiscale has no DLL and reads no game memory. It changes only ImGui's style and IO. From Windows,
+  `imguiscale.lua` asks only the game window's DPI, and whether `ntdll.dll` has `wine_get_version` (the suite's
+  `xireport.lua` and `xiupdate.lua` ask more, for a report and the update check).
 - **Invariant:** the repo's `imguiscale.lua` always holds the last release's version. `tools/install.ps1` stamps a
   build's version only into the installed copy, and a pull request that sets the version is refused.
 - **Invariant:** the suite's shared files are changed only in xihdui, whose `tools/suite.py` copies them here. They
@@ -57,7 +58,11 @@ commands (and the settings library's callbacks) on another thread, ImGui isn't m
 addons push style values while they draw their windows: a copy taken then would keep a pushed value as the original,
 and a restore then would be undone by their pop. So a command or a load only records the scale, and the next frame
 writes it (in `d3d_present` no other addon is in the middle of a window). The unload is the one exception, as no frame
-follows it: it writes only if the style was ever changed. (Another addon that changes ImGui sizes after
+follows it: it writes only if the style was ever changed. That write can lose a race: if it lands while another addon
+has a style value pushed (between its `PushStyleVar` and `PopStyleVar`, as xihdui's settings window or imguistyle
+do), that addon's pop puts back the scaled value it saved, and that one size stays scaled. Loading imguiscale again
+does not put it right, as it takes the style it finds as the original; restarting the game does. How often it happens
+is not measured. (Another addon that changes ImGui sizes after
 imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
 display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. A size set
@@ -74,6 +79,16 @@ screen is seen.
 Under Wine (found by `wine_get_version` in its ntdll) the DPI is Wine's own setting (winecfg, Graphics), not the desktop's scaling; Wine's default 96 is taken as
 none, so an unconfigured Wine starts at the size from the screen's height. Not yet tried under Wine.
 
+### With xihdui
+
+xihdui's Settings window (Ashita windows) has a size slider and a System button for imguiscale. The two talk only
+through these, so either can change otherwise:
+
+- xihdui reads the size as ImGui's `style.FontScaleDpi`. **Invariant:** `FontScaleDpi` is its value at load times the
+  size in use (1 at load, so it reads as the size).
+- xihdui sends `/imguiscale <n>` (as `%.2f`, from its slider's 0.5 to 4) and `/imguiscale system`. **Invariant:** those
+  two commands keep their words and meaning.
+
 ## Build and install from source
 
 ```
@@ -83,8 +98,8 @@ none, so an unconfigured Wine starts at the size from the screen's height. Not y
 Checks the Lua (LuaJIT, in WSL) and copies it to `addons\imguiscale`. The Ashita folder defaults to
 `IMGUISCALE_ASHITA`, from the environment or from `local.env` beside the README (not committed), one line:
 `IMGUISCALE_ASHITA=<folder>`. The installed `imguiscale.lua` is marked with this checkout's build version (Python 3
-and git: `python tools/xiver.py build`): the release at its tag, else the release and how many commits along main's
-line it is from it (1.5.0.7). The repo's own files always hold the last release's. One run works out the version once
+and git: `python tools/xiver.py build`): the release at its tag, else the release and how many commits it has since
+it (1.5.0.7). The repo's own files always hold the last release's. One run works out the version once
 and stamps it into `imguiscale.lua`, the only file that holds one (`xiupdate.lua` and `xireport.lua` read
 `addon.version`). After `/addon reload imguiscale`, `/imguiscale` says the build running and when it loaded.
 

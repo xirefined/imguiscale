@@ -28,7 +28,8 @@ Ashita v4 only · pre-release · MIT · changes no game files · checks GitHub o
 2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files
    land in `addons\imguiscale`.
 3. In game, type `/addon load imguiscale`.
-4. Check it works: `/imguiscale 2` makes Ashita's windows twice their normal size, and `/imguiscale` says the size.
+4. Check it works: `/imguiscale` says the version running and the size. To change the size: `/imguiscale 2` (twice
+   the normal size, kept for this screen size). To go back to your system's display scale: `/imguiscale system`.
 
 Optional: to load it every time, add `/addon load imguiscale` to your Ashita script. That's the `.txt` file in Ashita's
 `scripts` folder that your launcher profile runs (often `default.txt`). To load the whole suite, see
@@ -58,6 +59,8 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 ## Settings
 
 - **Where they're kept:** for each character, in `config\addons\imguiscale\<character>\` in your Ashita folder.
+  Before you log in (the title screen, the character list) there's a set of its own. A character with no sizes yet
+  starts as if none was set (below), whatever you set before logging in.
 - **One size for each screen size** you play on. On a screen size it hasn't seen, it starts from the size kept for the
   nearest one, made bigger or smaller with the screen.
 - **Before you choose a size,** it follows your system's display scale: on Windows, Settings > Display > Scale, where
@@ -88,6 +91,8 @@ and reads only the version number. `/imguiscale update off` turns the check off.
   On Windower, add `lua load xihdui`, `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and
   `lua load xikeys` to `Windower\scripts\init.txt`, in that order. imguiscale is Ashita only.
 <!-- /xirefined:load -->
+- **xihdui's Settings window** (Ashita windows) has a size slider and a System button that set imguiscale's size, the
+  same as `/imguiscale <n>` and `/imguiscale system`.
 - **Every addon that draws its windows with ImGui**, the toolkit Ashita gives addons for their windows, is scaled with
   it. Text an addon draws on screen its own way, and the game's own windows, aren't affected.
 
