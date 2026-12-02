@@ -233,17 +233,23 @@ check(near(e.style.FontScaleDpi, 1.75), 'a size set before another character\'s 
 e = load_addon({ display = { 1920, 1080 }, dpi = 96 });
 e.dpi = 120; for _ = 1, 61 do e.cb.d3d_present(); end
 check(near(e.style.FontScaleDpi, 1.25) and next(e.settings.scales) == nil, 'none set: a new system setting followed, nothing kept');
--- none to read (no window yet, or an older Windows): 2.5, and the command says so and changes nothing
+-- none to read (no window yet, or an older Windows): one from the screen's height (2.5 at 2160, to a quarter, never
+-- under 1), and the command says so and changes nothing
 e = load_addon({ display = { 2560, 1440 } });
 e.cb.d3d_present();
-check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil, 'none set, no system scale: 2.5, not kept');
+check(near(e.style.FontScaleDpi, 1.75) and next(e.settings.scales) == nil, 'none set, no system scale, 1440 high: 1.75, not kept');
+for _, c in ipairs({ { 3840, 2160, 2.5 }, { 1920, 1080, 1.25 }, { 1280, 720, 1 }, { 5120, 2880, 3.25 } }) do
+    e.display = { c[1], c[2] }; e.cb.d3d_present();
+    check(near(e.style.FontScaleDpi, c[3]), ('none set, no system scale, %d high: %.2f (%s)'):format(c[2], c[3], tostring(e.style.FontScaleDpi)));
+end
+e.display = { 2560, 1440 }; e.cb.d3d_present();
 e.cmd('/imguiscale system');
-check(near(e.style.FontScaleDpi, 2.5) and next(e.settings.scales) == nil and tostring(e.printed[#e.printed]):find('reports no display scale', 1, true) ~= nil,
+check(near(e.style.FontScaleDpi, 1.75) and next(e.settings.scales) == nil and tostring(e.printed[#e.printed]):find('reports no display scale', 1, true) ~= nil,
     'system with none to read: said, nothing changed');
--- Wine (macOS, Linux): its default 96 says nothing (2.5, as before); a dpi set in winecfg is used
+-- Wine (macOS, Linux): its default 96 says nothing (the screen's height's, 3.25 at 2880); a dpi set in winecfg is used
 e = load_addon({ display = { 5120, 2880 }, dpi = 96, wine = true });
 e.cb.d3d_present();
-check(near(e.style.FontScaleDpi, 2.5), 'Wine at its default 96: 2.5');
+check(near(e.style.FontScaleDpi, 3.25), 'Wine at its default 96: from the height, 3.25');
 e.cmd('/imguiscale system');
 check(tostring(e.printed[#e.printed]):find('winecfg', 1, true) ~= nil and next(e.settings.scales) == nil, 'Wine at 96: system points to winecfg, nothing kept');
 e.cmd('/imguiscale report');

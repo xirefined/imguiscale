@@ -16,7 +16,8 @@
 * ImGui rounds each scaled size down to whole pixels. Unloading the addon puts both back.
 *
 * Where no scale is set yet, it starts at the system's own display scale for the game window (Windows' display
-* setting: 125% is 1.25; under Wine, on macOS or Linux, Wine's dpi when it is set), else 2.5.
+* setting: 125% is 1.25; under Wine, on macOS or Linux, Wine's dpi when it is set), else one from the screen's
+* height: 2.5 on a 4K screen (2160 high), as much smaller or bigger as the screen is, never under 1.
 --]]
 
 addon.name      = 'imguiscale';
@@ -36,7 +37,7 @@ local style     = imgui.GetStyle();
 
 -- (scale: the last one set, on any screen, none until one is; scales: one for each screen size, by '<width>x<height>')
 local defaults = T{ scales = T{}, };
-local FALLBACK = 2.5;   -- (the starting scale where the system reports none)
+local FALLBACK, FALLBACK_H = 2.5, 2160;   -- (the starting scale where the system reports none: 2.5 at 2160 high)
 local FOLLOW_FRAMES = 60;   -- (following the system: its scale looked at again every 60 frames, about a second)
 for _, d in ipairs({ 'uint32_t GetDpiForWindow(void* hwnd);', 'void* GetModuleHandleA(const char* name);',
                      'void* GetProcAddress(void* mod, const char* name);', }) do pcall(ffi.cdef, d); end
@@ -172,8 +173,16 @@ local function system_scale()
     return valid(math.floor(dpi / 96 * 20 + 0.5) / 20);
 end
 
--- Following the system: its scale, else 2.5.
-local function system_or_fallback() return system_scale() or FALLBACK; end
+-- Where the system reports none: 2.5 on a 4K screen, in proportion to the screen's height (h, else the last one seen)
+-- to a quarter, never under 1 (1.25 at 1080, 1.75 at 1440: 2.5 everywhere was far too big on a 1080p screen); 2.5
+-- while no screen has been seen.
+local function fallback(h)
+    h = h or seen.h;
+    if (type(h) ~= 'number' or h <= 0) then return FALLBACK; end
+    return math.max(1, math.floor(FALLBACK * h / FALLBACK_H * 4 + 0.5) / 4);
+end
+-- Following the system: its scale, else the fallback for a screen h high.
+local function system_or_fallback(h) return system_scale() or fallback(h); end
 
 -- A choice kept in the settings: a scale, or SYSTEM (follow the system's own: read at each start and change of screen,
 -- and again about once a second while it is the one in use, so another monitor or a new system setting is followed).
@@ -187,7 +196,7 @@ local function scale_for(key, h)
     local s = state.settings;
     if (type(s.scales) ~= 'table') then s.scales = T{}; end
     local c = chosen(s.scales[key]);
-    if (c == SYSTEM) then return system_or_fallback(), true; end
+    if (c == SYSTEM) then return system_or_fallback(h), true; end
     if (c ~= nil) then return c, false; end
     local best, gap;
     for k, v in pairs(s.scales) do
@@ -199,10 +208,10 @@ local function scale_for(key, h)
             end
         end
     end
-    if (best == SYSTEM) then return system_or_fallback(), true; end
+    if (best == SYSTEM) then return system_or_fallback(h), true; end
     if (valid(best) ~= nil) then return valid(best), false; end
     local last = chosen(s.scale);
-    if (last == nil or last == SYSTEM) then return system_or_fallback(), true; end
+    if (last == nil or last == SYSTEM) then return system_or_fallback(h), true; end
     return last, false;
 end
 

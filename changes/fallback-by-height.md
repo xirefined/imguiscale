@@ -1,0 +1,1 @@
+- Where the system reports no display scale (no window yet, or Wine at its default dpi), the starting size now comes from the screen's height: 2.5 on a 4K screen as before, 1.75 at 1440 high, 1.25 at 1080, never under 1 (it was 2.5 on every screen).

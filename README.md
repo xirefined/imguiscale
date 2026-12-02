@@ -62,9 +62,11 @@ and reads only the version number. `/imguiscale update off` turns the check off.
   nearest one, made bigger or smaller with the screen.
 - **Before you choose a size,** it follows your system's display scale: on Windows, Settings > Display > Scale, where
   125% is 1.25. Moving the game to another monitor, or changing that
-  setting, is followed within a second. Where the system reports no scale, it's 2.5.
+  setting, is followed within a second. Where the system reports no scale, it's 2.5 on a 4K screen and as much
+  smaller as your screen is (1.75 at 1440 high, 1.25 at 1080), never under 1.
 - **Under Wine** (macOS, Linux), the system's scale is Wine's dpi setting (winecfg > Graphics), not your
-  desktop's. At Wine's default of 96 it counts as none, so the size is 2.5 until you set Wine's dpi or a size.
+  desktop's. At Wine's default of 96 it counts as none, so the size is the one from the screen's height until you set
+  Wine's dpi or a size.
 
 ## Works with
 

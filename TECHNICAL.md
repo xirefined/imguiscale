@@ -68,9 +68,11 @@ per-monitor DPI aware, so on Windows this is the monitor's own setting), not sav
 scale is set. `/imguiscale system` keeps `system` for the screen (and as `scale`) instead of a number: that screen,
 and a new one nearest to it, follow the system. While the system is followed, its scale is read at each start and
 change of screen, and again every 60 frames (one `GetDpiForWindow`), so another monitor at the same size or a new
-system setting is followed. Where there is none to read (no window yet, Windows older than 10 1607) it is 2.5.
+system setting is followed. Where there is none to read (no window yet, Windows older than 10 1607) it is 2.5 at 2160
+high, in proportion to the screen's height to a quarter (1.75 at 1440, 1.25 at 1080), never under 1; 2.5 before any
+screen is seen.
 Under Wine (found by `wine_get_version` in its ntdll) the DPI is Wine's own setting (winecfg, Graphics), not the desktop's scaling; Wine's default 96 is taken as
-none, so an unconfigured Wine starts at 2.5 as before. Not yet tried under Wine.
+none, so an unconfigured Wine starts at the size from the screen's height. Not yet tried under Wine.
 
 ## Build and install from source
 
