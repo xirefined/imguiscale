@@ -48,7 +48,9 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 
 | Command | What it does |
 |---|---|
-| `/imguiscale` | Says the version running and when it loaded, then the current size |
+| `/imguiscale` or `/imguiscale status` | Says the version running and when it loaded, then the current size, and what this Ashita can't scale |
+| `/imguiscale status all` | The same, then what a bug report needs: the size in use and saved, and your system's display scale |
+| `/imguiscale help` | Says the main commands |
 | `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen). A percent works too, as Windows says it: `125%` is 1.25 |
 | `/imguiscale +` / `/imguiscale -` | Makes it one step (0.25) bigger or smaller |
 | `/imguiscale reset` | Goes back to normal size (1) |
@@ -101,7 +103,7 @@ and reads only the version number. `/imguiscale update off` turns the check off.
 - **Nothing happens after loading it:** the folder must be `addons\imguiscale`, not `addons\imguiscale\imguiscale`
   or `addons\imguiscale-main`. Move the files so `imguiscale.lua` is directly in `addons\imguiscale`.
 - **Only the text grows, not the spacing:** your Ashita doesn't let addons scale ImGui's spacing (`ScaleAllSizes`),
-  only its text. `/imguiscale` says so ("text only").
+  only its text. `/imguiscale` says so ("Text only").
 - **To report a problem:** type `/imguiscale report`, open a
   [new issue](https://github.com/xirefined/imguiscale/issues/new/choose) and paste it. It's on the clipboard, and in
   `addons\imguiscale\report.txt`. The report holds the versions, the size you use and the addons loaded, and no paths

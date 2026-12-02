@@ -2,7 +2,9 @@
 * imguiscale - scales Ashita's ImGui windows (fonts and spacing) for high-DPI screens, where Ashita draws its
 * windows at 1x (on a 4K screen at 300% Windows scaling, a fraction of the size the rest of Windows is).
 *
-*   /imguiscale          shows the build running and when it loaded, then the current scale
+*   /imguiscale [status] shows the build running and when it loaded, then the current scale
+*   /imguiscale status all   the same, then what a bug report needs (the scale saved, the system's)
+*   /imguiscale help     its main commands, in one line
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5, or as a
 *                        percent, as Windows says it: /imguiscale 125%
 *   /imguiscale + | -    steps it by 0.25
@@ -22,7 +24,7 @@
 --]]
 
 addon.name      = 'imguiscale';
-addon.author    = 'petreman';
+addon.author    = 'xirefined';
 addon.version   = '1.5.0';
 addon.desc      = 'Scales Ashita ImGui windows (fonts and spacing) for high-DPI screens.';
 addon.link      = 'https://github.com/xirefined/imguiscale';
@@ -35,6 +37,10 @@ local update    = require 'xiupdate';
 local report    = require 'xireport';   -- (the suite's /imguiscale report: what an issue needs, on the clipboard)
 local ffi       = require 'ffi';
 local style     = imgui.GetStyle();
+
+local function say(m) print(chat.header(addon.name):append(chat.message(m))); end
+-- a scale as a player reads it: 2.5, 1.25, 6 (not 2.50)
+local function num(n) return (('%.2f'):format(n):gsub('0+$', ''):gsub('%.$', '')); end
 
 -- (scale: the last one set, on any screen, none until one is; scales: one for each screen size, by '<width>x<height>')
 local defaults = T{ scales = T{}, };
@@ -255,6 +261,7 @@ ashita.events.register('load', 'load_cb', function ()
     state.settings = settings.load(defaults);
     apply(last_scale(state.settings));
     state.loaded_at = os.date('%H:%M:%S');
+    say(('%s on. /imguiscale for its status.'):fmt(addon.version));   -- (the one line at load)
 end);
 
 -- The one write off the drawing thread: no frame comes after an unload. Only if the style was ever changed.
@@ -263,55 +270,67 @@ ashita.events.register('unload', 'unload_cb', function ()
     if (state.written ~= nil) then write(1.0); end
 end);
 
+-- The report's line: the scale now and saved, the system's, and what this Ashita lets it scale. In /imguiscale report
+-- and /imguiscale status all.
+local function report_lines()
+    local saved, sys = chosen(state.settings and state.settings.scale), system_scale();
+    return { ('scale %.2f now%s, %s saved, system %s%s%s'):fmt(state.applied, state.follow and ' (following the system)' or '',
+        saved == SYSTEM and 'system' or (saved and ('%.2f'):fmt(saved)) or 'none',
+        sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
+        (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
+        or (state.font == false and '; sizes only (no font scale found in this ImGui)') or '') };
+end
+
+-- /imguiscale (status): the build line, then what a player needs (the scale, and what this Ashita can't scale): a line
+-- each. status all adds the report's line.
+local function status(all)
+    -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
+    say(('imguiscale %s running, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'));
+    say(('Scale: %s%s. Type /imguiscale + or - to change it.'):fmt(num(state.applied), state.follow and ', following the system\'s display scale' or ''));
+    if (not state.sizes) then say('Text only: this Ashita doesn\'t let it scale the windows\' spacing.');
+    elseif (state.font == false) then say('Spacing only: this ImGui has no font scale to set.'); end
+    if (all) then for _, l in ipairs(report_lines()) do say(l); end end
+end
+
+-- help: one line of the main commands, and where every one is; a word it does not know is named
+local function help(word)
+    say(('%sType /imguiscale <0.5 to 6>, +, -, reset or system. Every command is in the README\'s Commands.'):fmt(
+        word and ('"%s" isn\'t a size or command. '):fmt(word) or ''));
+end
+
 ashita.events.register('command', 'command_cb', function (e)
     local args = e.command:args();
     if (#args == 0 or args[1]:lower() ~= '/imguiscale') then return; end
     e.blocked = true;
     local a = (args[2] or ''):lower();
-    if (update.command({ a, args[3] and args[3]:lower() }, function (m) print(chat.header(addon.name):append(chat.message(m))); end)) then return; end
+    if (update.command({ a, args[3] and args[3]:lower() }, say)) then return; end
     if (a == 'report') then
-        local saved, sys = chosen(state.settings and state.settings.scale), system_scale();
-        local lines = { ('scale %.2f now%s, %s saved, system %s%s%s'):fmt(state.applied, state.follow and ' (following the system)' or '',
-            saved == SYSTEM and 'system' or (saved and ('%.2f'):fmt(saved)) or 'none',
-            sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
-            (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
-            or (state.font == false and '; sizes only (no font scale found in this ImGui)') or '') };
-        print(chat.header(addon.name):append(chat.message(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = lines }))));
+        say(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = report_lines() }));
         return;
     end
+    if (a == '' or a == 'status') then status(a == 'status' and (args[3] or ''):lower() == 'all'); return; end
+    if (a == 'help') then help(); return; end
     local n;
     if (a == 'reset') then n = 1.0;
     elseif (a == '+') then n = valid(state.applied + 0.25);
     elseif (a == '-') then n = valid(state.applied - 0.25);
     elseif (a == 'system') then
         if (system_scale() == nil) then
-            print(chat.header(addon.name):append(chat.message(on_wine()
-                and 'Wine reports no display scale (its dpi is the default 96): set it in winecfg, Graphics, or set a size, /imguiscale <0.5 to 6>.'
-                or 'The system reports no display scale here: set a size, /imguiscale <0.5 to 6>.')));
+            say(on_wine()
+                and 'Couldn\'t follow the system: Wine\'s dpi is the default 96. Set it in winecfg, Graphics, or type /imguiscale <0.5 to 6>.'
+                or 'Couldn\'t follow the system: it reports no display scale here. Type /imguiscale <0.5 to 6> instead.');
             return;
         end
         set_choice(SYSTEM);
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f, following the system\'s display scale.'):fmt(state.applied))));
+        say(('Scale %s, following the system\'s display scale.'):fmt(num(state.applied)));
         return;
     else
         local pct = tonumber(a:match('^(.+)%%$') or '');   -- ('125%', as Windows says it: 1.25)
         if (pct ~= nil) then n = valid(pct / 100); else n = valid(a); end
     end
-    if (n == nil) then
-        -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
-        if (a == '') then
-            print(chat.header(addon.name):append(chat.message(('imguiscale %s running, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'))));
-        end
-        -- (a word it does not know is named, not just answered with the usage)
-        print(chat.header(addon.name):append(chat.message(('%sScale %.2f%s%s. Usage: /imguiscale <0.5 to 6, or 50%% to 600%%> | + | - | reset | system | report | update [on|off|now]'):fmt(
-            a ~= '' and ('"%s" is not a size or command. '):fmt(args[2]) or '', state.applied,
-            state.follow and ', following the system\'s display scale' or '',
-            (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
-            or (state.font == false and ' (sizes only: no font scale found in this ImGui)') or ''))));
-        return;
-    end
+    if (n == nil) then help(args[2]); return; end
     set_choice(n);
-    print(chat.header(addon.name):append(chat.message(('Scale set to %.2f.'):fmt(n))));
+    say(('Scale %s.'):fmt(num(n)));
 end);
 
 ashita.events.register('d3d_present', 'present_cb', function ()

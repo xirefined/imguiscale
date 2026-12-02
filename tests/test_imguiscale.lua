@@ -99,15 +99,16 @@ e.cmd('/imguiscale +'); check(near(e.settings.scale, 3.25), '+ steps 0.25');
 e.cmd('/imguiscale -'); e.cmd('/imguiscale -'); check(near(e.settings.scale, 2.75), '- steps 0.25');
 e.cmd('/imguiscale 99'); check(near(e.settings.scale, 6), '99 clamps to 6');
 e.cmd('/imguiscale 0.1'); check(near(e.settings.scale, 0.5), '0.1 clamps to 0.5');
-e.cmd('/imguiscale 125%'); check(near(e.settings.scale, 1.25) and tostring(e.printed[#e.printed]):find('Scale set to 1.25', 1, true), '125% is 1.25');
+e.cmd('/imguiscale 125%'); check(near(e.settings.scale, 1.25) and e.printed[#e.printed] == 'imguiscale: Scale 1.25.', '125% is 1.25: ' .. tostring(e.printed[#e.printed]));
+e.cmd('/imguiscale 2.5'); check(e.printed[#e.printed] == 'imguiscale: Scale 2.5.', 'a scale said as a player reads it (2.5, not 2.50): ' .. tostring(e.printed[#e.printed]));
 e.cmd('/imguiscale 1000%'); check(near(e.settings.scale, 6), '1000% clamps to 6');
 local before = e.settings.scale;
 e.cmd('/imguiscale nan'); check(near(e.settings.scale, before), 'nan is not a scale');
 e.cmd('/imguiscale abc%'); check(near(e.settings.scale, before), 'abc% is not a scale');
 e.cmd('/imguiscale Sytem');
-check(tostring(e.printed[#e.printed]):find('"Sytem" is not a size or command. Scale', 1, true) and near(e.settings.scale, before), 'a mistyped word is named: ' .. tostring(e.printed[#e.printed]));
+check(tostring(e.printed[#e.printed]):find('"Sytem" isn\'t a size or command. Type /imguiscale', 1, true) and near(e.settings.scale, before), 'a mistyped word is named: ' .. tostring(e.printed[#e.printed]));
 e.cmd('/imguiscale');
-check(not tostring(e.printed[#e.printed]):find('is not a size', 1, true), '/imguiscale alone: no word named');
+check(not tostring(e.printed[#e.printed]):find('isn\'t a size', 1, true), '/imguiscale alone: no word named');
 e.cmd('/imguiscale 1e309'); check(near(e.settings.scale, before), '1e309 is not a scale');
 check(e.cmd('/imguiscale'), 'its command is blocked');
 check(not e.cmd('/other 2'), 'another command is left alone');
@@ -277,7 +278,7 @@ check(near(e.style.FontScaleDpi, 6), 'DPI 9999: clamped to 6');
 e = load_addon({ scale_all = false });
 check(near(e.style.FontScaleDpi, 2.5) and e.style.WindowRounding == 7, 'no ScaleAllSizes: font scaled, sizes untouched');
 e.cmd('/imguiscale');
-check(tostring(e.printed[#e.printed]):find('text only', 1, true) ~= nil, 'no ScaleAllSizes: the usage line says text only');
+check(tostring(e.printed[#e.printed]):find('Text only', 1, true) ~= nil, 'no ScaleAllSizes: the status says text only');
 
 -- 7. /imguiscale starts with the build running and when it loaded (a check of a fix is of the build that has it):
 -- the version is addon.version (install.ps1 stamps the build's into the installed copy), the time the load's
@@ -289,10 +290,26 @@ addon.version = '1.5.1.6';   -- (as install.ps1's stamp leaves it)
 e.cmd('/imguiscale');
 os.date = real_date;
 check(e.printed[#e.printed - 1] == 'imguiscale: imguiscale 1.5.1.6 running, loaded at 10:41:07.', 'status: the build and its load time first');
-check(tostring(e.printed[#e.printed]):find('imguiscale: Scale 2.50', 1, true) == 1, 'status: then the scale');
+check(tostring(e.printed[#e.printed]):find('imguiscale: Scale: 2.5.', 1, true) == 1, 'status: then the scale');
 local n = #e.printed;
 e.cmd('/imguiscale 2'); e.cmd('/imguiscale nonsense');
 check(#e.printed == n + 2, 'a size set, or a mistyped word: no build line');
+
+-- 8. the messages are short (the suite's style): by xirefined, one line at load, the status at most 6 lines (the
+-- report's line only in status all), help one line
+e = load_addon();
+check(addon.author == 'xirefined', 'the author is xirefined');
+check(#e.printed == 1 and e.printed[1] == 'imguiscale: ' .. addon.version .. ' on. /imguiscale for its status.', 'one line at load: ' .. table.concat(e.printed, ' / '));
+for _, c in ipairs({ '/imguiscale', '/imguiscale status' }) do
+    e.printed = {}; e.cmd(c);
+    check(#e.printed >= 2 and #e.printed <= 6 and not table.concat(e.printed):find(' saved, system ', 1, true), c .. ': short, the report\'s line left out: ' .. table.concat(e.printed, ' / '));
+end
+e.printed = {}; e.cmd('/imguiscale status all');
+check(e.printed[1]:find('running, loaded at', 1, true) and table.concat(e.printed, '\n'):find('scale 2.50 now, none saved, system none', 1, true), 'status all: the report\'s line too: ' .. table.concat(e.printed, ' / '));
+for _, c in ipairs({ '/imguiscale help', '/imguiscale nonsense' }) do
+    e.printed = {}; e.cmd(c);
+    check(#e.printed == 1 and #e.printed[1] < 160 and e.printed[1]:find('Every command is in the README\'s Commands.', 1, true), c .. ': one short line: ' .. table.concat(e.printed, ' / '));
+end
 
 io.write(('imguiscale: %d checks, %d failed\n'):format(checks, fails));
 os.exit(fails == 0 and 0 or 1);
