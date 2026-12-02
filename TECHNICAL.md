@@ -111,6 +111,9 @@ bash tools/release.sh       # packs the release checked out
 python tools/xiver.py check # the version and the change files follow the rules (pending: what is waiting)
 ```
 
+`ci.sh`'s last check needs git: where git can't read the checkout (a worktree made on Windows, run from WSL) it says
+it skipped, and on GitHub that fails.
+
 Releases are made on GitHub, from main, by the maintainer: Actions, "prepare release"
 ([CONTRIBUTING.md](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md#releases), "Releases"). It gathers
 the `changes/` files into the changelog, sets the version (`tools/xiver.py release`), runs the two scripts above on
