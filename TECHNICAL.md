@@ -17,7 +17,7 @@ How it scales, and how to build and release it. For installing and using imguisc
 |---|---|
 | `addon/imguiscale/imguiscale.lua` | The whole addon. It holds the commands, the saved scale for each screen size, the system's scale, and the writes to ImGui's style. |
 | `addon/imguiscale/xiupdate.lua`, `addon/imguiscale/xireport.lua` | The suite's update check and bug report. |
-| `tests/test_imguiscale.lua` | The addon on stand-ins for Ashita and ImGui: the copy and restore, the clamp, the scales per screen, no `ScaleAllSizes`. |
+| `tests/test_imguiscale.lua` | The addon on stand-ins for Ashita and ImGui: the copy and restore, the clamp, the scales per screen, no `ScaleAllSizes`, and the messages short (one line at load, the status at most 6 lines with the report's line in `status all`, help one line). |
 | `tests/run.sh` | Loads every addon file and runs the Lua tests. |
 | `tests/test_xireport.lua`, `tests/lua51_check.lua` | The suite's tests. The second checks Windower's files, finds none here, and passes. |
 | `tools/install.ps1` | Checks the Lua and copies the addon into Ashita, stamped with this checkout's build. |
@@ -110,6 +110,9 @@ bash tools/ci.sh            # every check that needs no game: the Lua and its te
 bash tools/release.sh       # packs the release checked out
 python tools/xiver.py check # the version and the change files follow the rules (pending: what is waiting)
 ```
+
+`ci.sh`'s last check needs git: where git can't read the checkout (a worktree made on Windows, run from WSL) it says
+it skipped, and on GitHub that fails.
 
 Releases are made on GitHub, from main, by the maintainer: Actions, "prepare release"
 ([CONTRIBUTING.md](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md#releases), "Releases"). It gathers
