@@ -213,12 +213,17 @@ local function last_scale(s)
     return c;
 end
 
--- Sets, applies and saves a choice (a scale, or SYSTEM), for this screen.
+-- Sets, applies and saves a choice (a scale, or SYSTEM), for this screen. Made with no screen known yet (before the
+-- first frame, or in the frame after a character's settings load), it is kept as pending, and the next frame keeps
+-- it for the screen it finds: the size kept for that screen would otherwise replace the one just typed.
 local function set_choice(c)
     state.settings.scale = c;
     if (state.screen ~= nil) then
         if (type(state.settings.scales) ~= 'table') then state.settings.scales = T{}; end
         state.settings.scales[state.screen] = c;
+        state.pending = nil;
+    else
+        state.pending = c;
     end
     state.follow, state.tick = (c == SYSTEM), 0;
     apply(c == SYSTEM and system_or_fallback() or c);
@@ -229,6 +234,7 @@ settings.register('settings', 'settings_update', function (s)
     if (s ~= nil) then
         state.settings = s;
         state.screen = nil;                    -- (another character's: this screen's looked up at the next frame)
+        state.pending = nil;                   -- (a choice made before it was the last character's)
         apply(last_scale(s));
     end
     settings.save();
@@ -300,10 +306,12 @@ ashita.events.register('d3d_present', 'present_cb', function ()
         state.screen = key;
         local n, follows = scale_for(key, h);  -- (one worked out from another screen's is not kept: it follows that one)
         state.follow, state.tick = follows, 0;
-        -- (none kept yet but one set: settings from before 1.4, or one set before the first frame, which goes to the
-        -- screen it is first used on; none set at all: the system's scale, applied and not kept)
+        -- (one chosen since the screen was last known: kept for this one; none kept yet but one set: settings from
+        -- before 1.4, which goes to the screen it is first used on; none set at all: the system's scale, applied and
+        -- not kept)
         local last = chosen(state.settings.scale);
-        if (next(state.settings.scales) == nil and last ~= nil) then set_choice(last);
+        if (state.pending ~= nil) then set_choice(state.pending);
+        elseif (next(state.settings.scales) == nil and last ~= nil) then set_choice(last);
         elseif (n ~= state.applied) then apply(n); end
     elseif (state.follow) then   -- (following the system: its scale looked at again about once a second)
         state.tick = state.tick + 1;

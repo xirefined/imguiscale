@@ -212,6 +212,23 @@ e = load_addon({ dpi = 120, no_frame = true });
 e.cmd_only('/imguiscale system');
 e.display = { 1920, 1080 }; e.cb.d3d_present();
 check(e.settings.scales['1920x1080'] == 'system' and near(e.style.FontScaleDpi, 1.25), 'system before the first frame: kept for the first screen');
+-- a size typed before the first frame, with another kept for that screen (a script's line right after the load): the
+-- one typed, kept for the screen
+e = load_addon({ display = { 2560, 1440 }, stored = { scale = 2, scales = T{ ['2560x1440'] = 2 } }, no_frame = true });
+e.cmd_only('/imguiscale 3');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 3) and near(e.settings.scales['2560x1440'], 3), 'a size set before the first frame: used and kept for the screen, not the 2 kept before');
+-- ... and in the frame after a character's settings load: the same
+local char = T{ scale = 1.5, scales = T{ ['2560x1440'] = 1.5 } };
+e.settings_cb(char);
+e.cmd_only('/imguiscale 2.25');
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 2.25) and near(char.scales['2560x1440'], 2.25), 'a size set right after a character\'s settings load: used and kept');
+-- one typed before a character's settings load is that character's, not the next one's
+e.cmd_only('/imguiscale'); e.settings_cb(T{ scale = 1.5, scales = T{ ['2560x1440'] = 1.5 } });
+e.cmd_only('/imguiscale 4'); e.settings_cb(T{ scale = 1.75, scales = T{ ['2560x1440'] = 1.75 } });
+e.cb.d3d_present();
+check(near(e.style.FontScaleDpi, 1.75), 'a size set before another character\'s settings load: not carried over');
 -- none set at all follows the system too
 e = load_addon({ display = { 1920, 1080 }, dpi = 96 });
 e.dpi = 120; for _ = 1, 61 do e.cb.d3d_present(); end

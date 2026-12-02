@@ -1,0 +1,1 @@
+- A size set right after loading (a line in your Ashita script after `/addon load imguiscale`) or right after a character's settings load is the one used and kept for the screen, not the size kept for that screen before.

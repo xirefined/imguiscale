@@ -60,7 +60,9 @@ writes it (in `d3d_present` no other addon is in the middle of a window). The un
 follows it: it writes only if the style was ever changed. (Another addon that changes ImGui sizes after
 imguiscale loads, such as imguistyle, is overwritten by the next change of scale.) The scale is saved with
 Ashita's settings library (`config\addons\imguiscale\<character>\settings.lua`). There is one for each screen size (`scales`, by ImGui's
-display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. With none set
+display size, looked at every frame); on a new one it starts from the nearest in height, in proportion. A size set
+while no screen is known yet (before the first frame, as from a script line right after the load, or in the frame
+after a character's settings load) is kept as pending, and the next frame keeps it for the screen it finds. With none set
 yet, the scale is the system's own for the game window (`GetDpiForWindow` / 96, to a twentieth; Ashita runs
 per-monitor DPI aware, so on Windows this is the monitor's own setting), not saved, so it follows the system until a
 scale is set. `/imguiscale system` keeps `system` for the screen (and as `scale`) instead of a number: that screen,
