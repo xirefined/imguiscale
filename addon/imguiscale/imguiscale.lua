@@ -3,7 +3,8 @@
 * windows at 1x (on a 4K screen at 300% Windows scaling, a fraction of the size the rest of Windows is).
 *
 *   /imguiscale          shows the build running and when it loaded, then the current scale
-*   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5
+*   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5, or as a
+*                        percent, as Windows says it: /imguiscale 125%
 *   /imguiscale + | -    steps it by 0.25
 *   /imguiscale reset    back to 1
 *   /imguiscale system   follow the system's own display scale (Windows' display setting, or Wine's dpi) on this
@@ -292,13 +293,18 @@ ashita.events.register('command', 'command_cb', function (e)
         set_choice(SYSTEM);
         print(chat.header(addon.name):append(chat.message(('Scale %.2f, following the system\'s display scale.'):fmt(state.applied))));
         return;
-    else n = valid(a); end
+    else
+        local pct = tonumber(a:match('^(.+)%%$') or '');   -- ('125%', as Windows says it: 1.25)
+        if (pct ~= nil) then n = valid(pct / 100); else n = valid(a); end
+    end
     if (n == nil) then
         -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
         if (a == '') then
             print(chat.header(addon.name):append(chat.message(('imguiscale %s running, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'))));
         end
-        print(chat.header(addon.name):append(chat.message(('Scale %.2f%s%s. Usage: /imguiscale <0.5 to 6> | + | - | reset | system | report | update [on|off|now]'):fmt(state.applied,
+        -- (a word it does not know is named, not just answered with the usage)
+        print(chat.header(addon.name):append(chat.message(('%sScale %.2f%s%s. Usage: /imguiscale <0.5 to 6, or 50%% to 600%%> | + | - | reset | system | report | update [on|off|now]'):fmt(
+            a ~= '' and ('"%s" is not a size or command. '):fmt(args[2]) or '', state.applied,
             state.follow and ', following the system\'s display scale' or '',
             (not state.sizes and ' (text only: this Ashita does not expose ScaleAllSizes)')
             or (state.font == false and ' (sizes only: no font scale found in this ImGui)') or ''))));
