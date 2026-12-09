@@ -110,7 +110,7 @@ With [xihdui](https://github.com/xirefined/xihdui), its Settings window sets img
 System button under Ashita windows.
 
 imguistyle, the addon that comes with Ashita for changing ImGui's look by hand, works beside it. Its colours are
-kept, but sizes you set in it (padding, spacing, rounding, font scale) are replaced the next time imguiscale's size
+kept, but sizes you set in it (padding, spacing, rounding) are replaced the next time imguiscale's size
 changes. The same goes for any addon that changes ImGui's sizes.
 
 ## Troubleshooting
