@@ -1,22 +1,22 @@
 # imguiscale
 
-Makes Ashita's windows and addon windows bigger on high-resolution screens.
+Makes the windows of Ashita and its addons bigger on high-resolution screens.
 
 <!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
 
-Ashita draws its windows at the same pixel size on every screen, so on a 4K screen they come out small. That covers
-Ashita's own windows and every addon window made with ImGui, the toolkit Ashita gives addons for their windows.
-imguiscale scales their text and spacing together. Until you choose a size, it uses your system's display scale for
-the monitor the game is on. A size you choose is kept for each screen size. Unloading imguiscale puts the windows back
-to normal size. The game's interface, and text an addon draws without ImGui, aren't touched.
+Ashita and its addons draw their windows with ImGui, at the same pixel size on every screen. On a 4K screen they
+come out small.
+
+imguiscale makes them bigger. Text and spacing grow together, so each window keeps its layout. It starts at your
+system's display scale, and you can choose any size ([Settings](#settings)). The game's interface, and text an addon
+draws without ImGui, aren't touched. Unloading imguiscale puts the windows back as they were.
 
 It has been tested on Windows with Ashita, at 16:9 (2560x1440 and 3840x2160), and in a window at 4:3 and 21:9. Not
 tested yet: Linux or Wine, and moving the game between monitors with different display scales.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/). imguiscale is Ashita only. There is no Windower build, as Windower has no
-  ImGui windows to scale.
+- [Ashita v4](https://www.ashitaxi.com/). imguiscale is Ashita only.
 - Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk.
   Private servers have their own rules for addons, so check yours first.
 
@@ -106,11 +106,12 @@ lua load xikeys
 ```
 <!-- /xirefined:load -->
 
-xihdui's Settings window has a size slider and a System button under Ashita windows. They set imguiscale's size, the
-same as `/imguiscale <n>` and `/imguiscale system`.
+With [xihdui](https://github.com/xirefined/xihdui), its Settings window sets imguiscale's size too, with a slider and a
+System button under Ashita windows.
 
-imguistyle, or any addon that changes ImGui's sizes after imguiscale loads, loses those changes the next time
-imguiscale's size changes.
+imguistyle, the addon that comes with Ashita for changing ImGui's look by hand, works beside it. Its colours are
+kept, but sizes you set in it (padding, spacing, rounding, font scale) are replaced the next time imguiscale's size
+changes. The same goes for any addon that changes ImGui's sizes.
 
 ## Troubleshooting
 
