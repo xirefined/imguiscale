@@ -2,7 +2,12 @@
 
 Makes the windows of Ashita and its addons bigger on high-resolution screens.
 
-<!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
+| Without imguiscale | With imguiscale at 1.25 |
+|---|---|
+| ![Screenshot of xihdui's settings window without imguiscale: small text, tightly spaced](https://raw.githubusercontent.com/xirefined/imguiscale/main/docs/images/settings-before.jpg) | ![Screenshot of the same window with imguiscale at 1.25: text and spacing a quarter bigger](https://raw.githubusercontent.com/xirefined/imguiscale/main/docs/images/settings-after.jpg) |
+
+On a 2560x1440 screen with Windows' display scale at 125%, which is the size imguiscale starts at.
+[Watch the size change as the slider moves (MP4, 14 seconds)](https://raw.githubusercontent.com/xirefined/imguiscale/main/docs/images/live-size.mp4).
 
 Ashita and its addons draw their windows with ImGui, at the same pixel size on every screen. On a 4K screen they
 come out small.
