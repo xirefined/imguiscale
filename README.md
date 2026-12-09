@@ -1,21 +1,22 @@
 # imguiscale
 
-Makes Ashita's windows, and every addon's settings window, readable on high-resolution screens.
+Makes Ashita's windows and addon windows bigger on high-resolution screens.
 
 <!-- screenshots: the maintainer adds them here (taken by hand; none generated) -->
 
-## What you get
+Ashita draws its windows at the same pixel size on every screen, so on a 4K screen they come out small. That covers
+Ashita's own windows and every addon window made with ImGui, the toolkit Ashita gives addons for their windows.
+imguiscale scales their text and spacing together. Until you choose a size, it uses your system's display scale for
+the monitor the game is on. A size you choose is kept for each screen size. Unloading imguiscale puts the windows back
+to normal size. The game's interface, and text an addon draws without ImGui, aren't touched.
 
-- **Every Ashita window scaled up together**: Ashita's own and every addon's, text and layout alike.
-- **One size for each screen size**, remembered for each character.
-- **Your system's display scale, followed.** Until you choose a size, imguiscale uses the scale set in Windows for
-  that monitor.
-- **Everything back to normal size** when you unload it.
+It has been tested on Windows with Ashita, at 16:9 (2560x1440 and 3840x2160), and in a window at 4:3 and 21:9. Not
+tested yet: Linux or Wine, and moving the game between monitors with different display scales.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/). There's no Windower build: Windower has no ImGui windows to scale.
-- Windows. Linux and Wine: untested.
+- [Ashita v4](https://www.ashitaxi.com/). imguiscale is Ashita only. There is no Windower build, as Windower has no
+  ImGui windows to scale.
 - Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk.
   Private servers have their own rules for addons, so check yours first.
 
@@ -24,52 +25,55 @@ Makes Ashita's windows, and every addon's settings window, readable on high-reso
 1. Download `imguiscale-<version>.zip` from [Releases](https://github.com/xirefined/imguiscale/releases). Take the zip
    under Assets, not the green Code button.
 2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files
-   land in `addons\imguiscale`.
-3. In game, type `/addon load imguiscale`.
-4. Check it works: `/imguiscale` says the version running and the size. To change the size: `/imguiscale 2` (twice
-   the normal size, kept for this screen size). To go back to your system's display scale: `/imguiscale system`.
-
-Optional: to load it every time, add `/addon load imguiscale` to your Ashita script. That's the `.txt` file in Ashita's
-`scripts` folder that your launcher profile runs (often `default.txt`). To load the whole suite, see
-[Works with](#works-with).
+   land in `addons\imguiscale`. The zip holds three Lua files and the docs, and nothing to run.
+3. Add `/addon load imguiscale` to your Ashita script, so it loads every time. That's the `.txt` file in Ashita's
+   `scripts` folder that your launcher profile runs (often `default.txt`). If the game is already running, also type
+   `/addon load imguiscale`.
+4. Check it works: `/imguiscale` says **"imguiscale <version> running"** and the size in use. If it says nothing, see
+   [Troubleshooting](#troubleshooting).
 
 ## Update
 
 1. Download the new zip.
 2. Extract it where you extracted the first one, over the old files.
-3. Type `/addon reload imguiscale`.
+3. If the game is running, type `/addon reload imguiscale`. Otherwise the new version loads the next time you start
+   the game.
 
-Your sizes are kept. imguiscale says in the chat log when a newer release is out. It checks GitHub at most once a day
-and reads only the version number. `/imguiscale update off` turns the check off.
+Your sizes are kept. imguiscale tells you in the chat log when a newer release is out. It checks GitHub at most once a
+day and reads only the version number. `/imguiscale update off` turns the check off.
 
 ## Commands
 
+Type `/imguiscale`. It has no short name.
+
 | Command | What it does |
 |---|---|
-| `/imguiscale` or `/imguiscale status` | Says the version running and when it loaded, then the current size, and what this Ashita can't scale |
-| `/imguiscale status all` | The same, then what a bug report needs: the size in use and saved, and your system's display scale |
-| `/imguiscale help` | Says the main commands |
-| `/imguiscale <n>` | Sets the size, from 0.5 to 6 (2 to 3 suits a 4K screen). A percent works too, as Windows says it: `125%` is 1.25 |
+| `/imguiscale` or `/imguiscale status` | The version running and when it loaded, the size in use, and what this Ashita can't scale |
+| `/imguiscale status all` | The same, plus what a bug report needs: the size saved and your system's display scale |
+| `/imguiscale help` | The main commands, in one line |
+| `/imguiscale <n>` | Sets the size, from 0.5 to 6. A percent works too, as Windows writes it: `125%` is 1.25 |
 | `/imguiscale +` / `/imguiscale -` | Makes it one step (0.25) bigger or smaller |
 | `/imguiscale reset` | Goes back to normal size (1) |
 | `/imguiscale system` | Follows your system's display scale on this screen size. Setting a size stops it |
 | `/imguiscale report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
-| `/imguiscale update on` / `off` / `now` | Turns the daily check for a newer release on or off, or checks at once |
+| `/imguiscale update on` / `off` / `now` | Turns the daily update check on or off, or checks now |
 
 ## Settings
 
-- **Where they're kept:** for each character, in `config\addons\imguiscale\<character>\` in your Ashita folder.
-  Before you log in (the title screen, the character list) there's a set of its own. A character with no sizes yet
-  starts as if none was set (below), whatever you set before logging in.
-- **One size for each screen size** you play on. On a screen size it hasn't seen, it starts from the size kept for the
-  nearest one, made bigger or smaller with the screen.
-- **Before you choose a size,** it follows your system's display scale: on Windows, Settings > Display > Scale, where
-  125% is 1.25. Moving the game to another monitor, or changing that
-  setting, is followed within a second. Where the system reports no scale, it's 2.5 on a 4K screen and as much
-  smaller as your screen is (1.75 at 1440 high, 1.25 at 1080), never under 1.
-- **Under Wine** (macOS, Linux), the system's scale is Wine's dpi setting (winecfg > Graphics), not your
-  desktop's. At Wine's default of 96 it counts as none, so the size is the one from the screen's height until you set
-  Wine's dpi or a size.
+imguiscale keeps one size for each screen size you play on. On a screen size it hasn't seen, it starts from the size
+kept for the nearest one, made bigger or smaller with the screen.
+
+Until you choose a size, it follows your system's display scale. On Windows that's Settings > Display > Scale, where
+125% is 1.25. If you move the game to another monitor or change that setting, imguiscale follows. Where the system
+reports no scale, the size comes from the screen's height: 2.5 on a 4K screen, 1.75 at 1440 high, 1.25 at 1080, and
+never under 1.
+
+Under Wine (macOS, Linux), the system's scale is Wine's dpi setting in winecfg > Graphics, not your desktop's. Wine's
+default of 96 counts as no scale, so the size comes from the screen's height until you set Wine's dpi or a size.
+
+The sizes are kept for each character, in `config\addons\imguiscale\<character>\` in your Ashita folder. Before you log
+in, at the title screen and the character list, there's a set of its own. A character with no sizes yet starts as if
+none was set, whatever you set before logging in.
 
 ## Works with
 
@@ -102,47 +106,51 @@ lua load xikeys
 ```
 <!-- /xirefined:load -->
 
-With other addons:
+xihdui's Settings window has a size slider and a System button under Ashita windows. They set imguiscale's size, the
+same as `/imguiscale <n>` and `/imguiscale system`.
 
-- **xihdui's Settings window** (Ashita windows) has a size slider and a System button that set imguiscale's size, the
-  same as `/imguiscale <n>` and `/imguiscale system`.
-- **Every addon that draws its windows with ImGui**, the toolkit Ashita gives addons for their windows, is scaled with
-  it. Text an addon draws on screen its own way, and the game's own windows, aren't affected.
+imguistyle, or any addon that changes ImGui's sizes after imguiscale loads, loses those changes the next time
+imguiscale's size changes.
 
 ## Troubleshooting
 
-- **Nothing happens after loading it:** the folder must be `addons\imguiscale`, not `addons\imguiscale\imguiscale`
-  or `addons\imguiscale-main`. Move the files so `imguiscale.lua` is directly in `addons\imguiscale`.
-- **Only the text grows, not the spacing:** your Ashita doesn't let addons scale ImGui's spacing (`ScaleAllSizes`),
-  only its text. `/imguiscale` says so ("Text only").
-- **To report a problem:** type `/imguiscale report`, open a
-  [new issue](https://github.com/xirefined/imguiscale/issues/new/choose) and paste it. It's on the clipboard, and in
-  `addons\imguiscale\report.txt`. The report holds the versions, the size you use and the addons loaded, and no paths
-  or names.
+| What you see | What to do |
+|---|---|
+| Nothing happens after loading it | The folder must be `addons\imguiscale`, not `addons\imguiscale\imguiscale` or `addons\imguiscale-main`. Move the files so `imguiscale.lua` is directly in `addons\imguiscale`. |
+| **"Text only: this Ashita doesn't let it scale the windows' spacing."** | Your Ashita lets addons scale ImGui's text but not its spacing (`ScaleAllSizes`), so only the text grows. imguiscale can't change that. |
+| **"Couldn't follow the system: Wine's dpi is the default 96."** | Set Wine's dpi in winecfg > Graphics, or choose a size with `/imguiscale <n>`. |
+| **"Couldn't follow the system: it reports no display scale here."** | Choose a size with `/imguiscale <n>`. Windows older than 10 version 1607 reports no scale. |
+| The windows change size when you move the game to another monitor | imguiscale is following your system's display scale. Type a size, such as `/imguiscale 2`, to keep one. |
+
+To report a problem, type `/imguiscale report` and open a
+[new issue](https://github.com/xirefined/imguiscale/issues/new/choose). The report is on your clipboard, so paste it
+in. It's also saved in `addons\imguiscale\report.txt`. It holds the versions, the size you use and the addons loaded,
+and no paths or names.
 
 ## Uninstall
 
-1. Type `/addon unload imguiscale`. Ashita's windows go back to normal size.
-2. Delete `addons\imguiscale`.
-3. Remove its line from your Ashita script.
-4. Optional: delete `config\addons\imguiscale` too. It holds your sizes and the update check's on/off.
+1. With the game closed, delete `addons\imguiscale`.
+2. Remove its line from your Ashita script.
+3. Optional: delete `config\addons\imguiscale` too. It holds your sizes and the update check setting.
 
 ## Build it yourself
 
-imguiscale is Lua only: nothing is compiled. In Linux or WSL (Ubuntu: `sudo apt install luajit python3`), from a clone
-at a release tag (between releases main holds changes not yet released, and the packer refuses it):
+imguiscale is Lua only, so nothing is compiled. In Linux or WSL (Ubuntu: `sudo apt install luajit python3`), from a
+clone at a release tag:
 
 ```bash
 git checkout v<version>
 bash tools/release.sh       # checks and tests, packs build/release/imguiscale-<version>.zip
 ```
 
-`bash tools/ci.sh` runs the tests alone; none needs the game. GitHub builds each release's zip the same way from its
-tag (`.github/workflows/release.yml`). More: [TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
+The packer refuses a checkout between releases. `bash tools/ci.sh` runs the tests alone, and none needs the game.
+GitHub builds each release's zip the same way from its tag. More in
+[TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
 
 ## Contributing
 
-Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md).
+Bug reports and pull requests go to the [repository](https://github.com/xirefined/imguiscale). How to set up and send
+a change is in [CONTRIBUTING.md](https://github.com/xirefined/imguiscale/blob/main/CONTRIBUTING.md).
 
 ## Credits and licence
 
