@@ -35,7 +35,7 @@ tested yet: Linux or Wine, and moving the game between monitors with different d
 3. Add `/addon load imguiscale` to your Ashita script, so it loads every time. That's the `.txt` file in Ashita's
    `scripts` folder that your launcher profile runs (often `default.txt`). If the game is already running, also type
    `/addon load imguiscale`.
-4. Check it works: `/imguiscale` says **"imguiscale <version> running"** and the size in use. If it says nothing, see
+4. Check it works: `/imguiscale` says **"<version>, loaded at"** the time it loaded, and the size in use. If it says nothing, see
    [Troubleshooting](#troubleshooting).
 
 ## Update
@@ -124,7 +124,7 @@ changes. The same goes for any addon that changes ImGui's sizes.
 | What you see | What to do |
 |---|---|
 | Nothing happens after loading it | The folder must be `addons\imguiscale`, not `addons\imguiscale\imguiscale` or `addons\imguiscale-main`. Move the files so `imguiscale.lua` is directly in `addons\imguiscale`. |
-| **"Text only: this Ashita doesn't let it scale the windows' spacing."** | Your Ashita lets addons scale ImGui's text but not its spacing (`ScaleAllSizes`), so only the text grows. imguiscale can't change that. |
+| **"Text only. This Ashita can't scale the spacing."** | Your Ashita lets addons scale ImGui's text but not its spacing (`ScaleAllSizes`), so only the text grows. imguiscale can't change that. |
 | **"Couldn't follow the system: Wine's dpi is the default 96."** | Set Wine's dpi in winecfg > Graphics, or choose a size with `/imguiscale <n>`. |
 | **"Couldn't follow the system: it reports no display scale here."** | Choose a size with `/imguiscale <n>`. Windows older than 10 version 1607 reports no scale. |
 | The windows change size when you move the game to another monitor | imguiscale is following your system's display scale. Type a size, such as `/imguiscale 2`, to keep one. |

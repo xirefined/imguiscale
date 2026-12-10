@@ -2,8 +2,8 @@
 * imguiscale - scales Ashita's ImGui windows (fonts and spacing) for high-DPI screens, where Ashita draws its
 * windows at 1x (on a 4K screen at 300% Windows scaling, a fraction of the size the rest of Windows is).
 *
-*   /imguiscale [status] shows the build running and when it loaded, then the current scale
-*   /imguiscale status all   the same, then what a bug report needs (the scale saved, the system's)
+*   /imguiscale [status] shows the build running and when it loaded, then the size in use
+*   /imguiscale status all   the same, then what a bug report needs (the size saved, the system's)
 *   /imguiscale help     its main commands, in one line
 *   /imguiscale <n>      sets it (0.5 to 6), saved per character and screen size; e.g. /imguiscale 2.5, or as a
 *                        percent, as Windows says it: /imguiscale 125%
@@ -260,7 +260,7 @@ ashita.events.register('load', 'load_cb', function ()
     update.start('xirefined/imguiscale');
     state.settings = settings.load(defaults);
     apply(last_scale(state.settings));
-    state.loaded_at = os.date('%H:%M:%S');
+    state.loaded_at = os.date('%H:%M');
     say(('%s on. /imguiscale for its status.'):fmt(addon.version));   -- (the one line at load)
 end);
 
@@ -270,25 +270,33 @@ ashita.events.register('unload', 'unload_cb', function ()
     if (state.written ~= nil) then write(1.0); end
 end);
 
--- The report's line: the scale now and saved, the system's, and what this Ashita lets it scale. In /imguiscale report
+-- The report's lines: the size now and saved, the system's, and what this Ashita lets it scale. In /imguiscale report
 -- and /imguiscale status all.
 local function report_lines()
     local saved, sys = chosen(state.settings and state.settings.scale), system_scale();
-    return { ('scale %.2f now%s, %s saved, system %s%s%s'):fmt(state.applied, state.follow and ' (following the system)' or '',
-        saved == SYSTEM and 'system' or (saved and ('%.2f'):fmt(saved)) or 'none',
-        sys and ('%.2f'):fmt(sys) or 'none', on_wine() and ' (Wine)' or '',
-        (not state.sizes and '; text only (this Ashita does not expose ScaleAllSizes)')
-        or (state.font == false and '; sizes only (no font scale found in this ImGui)') or '') };
+    local l = { ('size: %s now, %s saved, system %s%s%s'):fmt(num(state.applied),
+        saved == SYSTEM and 'system' or (saved and num(saved)) or 'none', sys and num(sys) or 'none',
+        state.follow and ', following the system' or '', on_wine() and ', under Wine' or '') };
+    if (not state.sizes) then l[2] = 'scaled: text only, this Ashita has no ScaleAllSizes';
+    elseif (state.font == false) then l[2] = 'scaled: sizes only, no font scale found in this ImGui'; end
+    return l;
 end
 
--- /imguiscale (status): the build line, then what a player needs (the scale, and what this Ashita can't scale): a line
--- each. status all adds the report's line.
+-- Where a size followed from the system comes from, as the player sets it: Windows' display scale, Wine's dpi, or
+-- (the system reports none) the screen's height.
+local function from()
+    if (system_scale() == nil) then return 'the screen\'s height'; end
+    return on_wine() and 'Wine\'s dpi' or 'Windows\' display scale';
+end
+
+-- /imguiscale (status): the build line, then what a player needs (the size, and what this Ashita can't scale): a line
+-- each. status all adds the report's lines.
 local function status(all)
     -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
-    say(('imguiscale %s running, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'));
-    say(('Scale: %s%s. Type /imguiscale + or - to change it.'):fmt(num(state.applied), state.follow and ', following the system\'s display scale' or ''));
-    if (not state.sizes) then say('Text only: this Ashita doesn\'t let it scale the windows\' spacing.');
-    elseif (state.font == false) then say('Spacing only: this ImGui has no font scale to set.'); end
+    say(('%s, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'));
+    say(('Size: %s%s.'):fmt(num(state.applied), state.follow and (', from ' .. from()) or ''));
+    if (not state.sizes) then say('Text only. This Ashita can\'t scale the spacing.');
+    elseif (state.font == false) then say('Spacing only. This ImGui has no font scale.'); end
     if (all) then for _, l in ipairs(report_lines()) do say(l); end end
 end
 
@@ -308,7 +316,12 @@ ashita.events.register('command', 'command_cb', function (e)
         say(report.run({ name = 'imguiscale', version = addon.version, dir = addon.path, lines = report_lines() }));
         return;
     end
-    if (a == '' or a == 'status') then status(a == 'status' and (args[3] or ''):lower() == 'all'); return; end
+    if (a == '' or a == 'status') then
+        local w = a == 'status' and (args[3] or ''):lower() or '';
+        if (w ~= '' and w ~= 'all') then say('/imguiscale status takes all, or nothing.'); return; end
+        status(w == 'all');
+        return;
+    end
     if (a == 'help') then help(); return; end
     local n;
     if (a == 'reset') then n = 1.0;
@@ -322,7 +335,7 @@ ashita.events.register('command', 'command_cb', function (e)
             return;
         end
         set_choice(SYSTEM);
-        say(('Scale %s, following the system\'s display scale.'):fmt(num(state.applied)));
+        say(('Size: %s, from %s.'):fmt(num(state.applied), from()));
         return;
     else
         local pct = tonumber(a:match('^(.+)%%$') or '');   -- ('125%', as Windows says it: 1.25)
@@ -330,7 +343,7 @@ ashita.events.register('command', 'command_cb', function (e)
     end
     if (n == nil) then help(args[2]); return; end
     set_choice(n);
-    say(('Scale %s.'):fmt(num(n)));
+    say(('Size: %s.'):fmt(num(n)));
 end);
 
 ashita.events.register('d3d_present', 'present_cb', function ()

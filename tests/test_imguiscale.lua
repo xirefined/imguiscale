@@ -99,8 +99,8 @@ e.cmd('/imguiscale +'); check(near(e.settings.scale, 3.25), '+ steps 0.25');
 e.cmd('/imguiscale -'); e.cmd('/imguiscale -'); check(near(e.settings.scale, 2.75), '- steps 0.25');
 e.cmd('/imguiscale 99'); check(near(e.settings.scale, 6), '99 clamps to 6');
 e.cmd('/imguiscale 0.1'); check(near(e.settings.scale, 0.5), '0.1 clamps to 0.5');
-e.cmd('/imguiscale 125%'); check(near(e.settings.scale, 1.25) and e.printed[#e.printed] == 'imguiscale: Scale 1.25.', '125% is 1.25: ' .. tostring(e.printed[#e.printed]));
-e.cmd('/imguiscale 2.5'); check(e.printed[#e.printed] == 'imguiscale: Scale 2.5.', 'a scale said as a player reads it (2.5, not 2.50): ' .. tostring(e.printed[#e.printed]));
+e.cmd('/imguiscale 125%'); check(near(e.settings.scale, 1.25) and e.printed[#e.printed] == 'imguiscale: Size: 1.25.', '125% is 1.25: ' .. tostring(e.printed[#e.printed]));
+e.cmd('/imguiscale 2.5'); check(e.printed[#e.printed] == 'imguiscale: Size: 2.5.', 'a scale said as a player reads it (2.5, not 2.50): ' .. tostring(e.printed[#e.printed]));
 e.cmd('/imguiscale 1000%'); check(near(e.settings.scale, 6), '1000% clamps to 6');
 local before = e.settings.scale;
 e.cmd('/imguiscale nan'); check(near(e.settings.scale, before), 'nan is not a scale');
@@ -181,7 +181,7 @@ check(next(e.settings.scales) == nil and e.settings.scale == nil, "none set: the
 e.dpi = 192; e.display = { 3840, 2160 }; e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 2), 'none set, another screen at 200%: 2');
 e.cmd('/imguiscale report');
-check(type(e.report) == 'table' and tostring(e.report[1]):find('none saved, system 2.00', 1, true) ~= nil, "report: none saved, the system's scale");
+check(type(e.report) == 'table' and tostring(e.report[1]):find('none saved, system 2,', 1, true) ~= nil, "report: none saved, the system's scale");
 e.cmd('/imguiscale 2.5');
 check(near(e.settings.scales['3840x2160'], 2.5) and near(e.settings.scale, 2.5), 'one set: kept for its screen');
 e.display = { 2560, 1440 }; e.cb.d3d_present();
@@ -190,7 +190,9 @@ check(near(e.style.FontScaleDpi, 1.65), 'once one is set, a new screen follows i
 e.dpi = 120; e.cmd('/imguiscale system');
 check(near(e.style.FontScaleDpi, 1.25) and e.settings.scales['2560x1440'] == 'system' and near(e.settings.scales['3840x2160'], 2.5)
     and e.settings.scale == 'system', "system: 1440 follows the system (1.25 now), 2160's 2.5 kept");
-check(tostring(e.printed[#e.printed]):find('following the system', 1, true) ~= nil, 'system: says it follows');
+check(e.printed[#e.printed] == "imguiscale: Size: 1.25, from Windows' display scale.", 'system: says it follows: ' .. tostring(e.printed[#e.printed]));
+e.cmd('/imguiscale');
+check(e.printed[#e.printed] == "imguiscale: Size: 1.25, from Windows' display scale.", 'status, following: where the size comes from: ' .. tostring(e.printed[#e.printed]));
 -- followed: the system's scale looked at again every 60 frames (another monitor at the same size, or a new setting)
 e.dpi = 144;
 for _ = 1, 30 do e.cb.d3d_present(); end
@@ -198,7 +200,7 @@ check(near(e.style.FontScaleDpi, 1.25), 'following: not looked at every frame');
 for _ = 1, 31 do e.cb.d3d_present(); end
 check(near(e.style.FontScaleDpi, 1.5), 'following: 150% within 60 frames');
 e.cmd('/imguiscale report');
-check(tostring(e.report[1]):find('1.50 now (following the system), system saved, system 1.50', 1, true) ~= nil, 'report: following, system saved');
+check(tostring(e.report[1]):find('size: 1.5 now, system saved, system 1.5, following the system', 1, true) ~= nil, 'report: following, system saved');
 -- a screen size not seen before, nearest to one that follows the system: follows it too
 e.display = { 2560, 1600 }; e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 1.5) and e.settings.scales['2560x1600'] == nil, 'a new size nearest the followed one: the system\'s, not kept');
@@ -261,7 +263,7 @@ check(near(e.style.FontScaleDpi, 3.25), 'Wine at its default 96: from the height
 e.cmd('/imguiscale system');
 check(tostring(e.printed[#e.printed]):find('winecfg', 1, true) ~= nil and next(e.settings.scales) == nil, 'Wine at 96: system points to winecfg, nothing kept');
 e.cmd('/imguiscale report');
-check(tostring(e.report[1]):find('system none (Wine)', 1, true) ~= nil, 'report under Wine: system none (Wine)');
+check(tostring(e.report[1]):find('system none, following the system, under Wine', 1, true) ~= nil, 'report under Wine: system none, under Wine: ' .. tostring(e.report[1]));
 e = load_addon({ display = { 5120, 2880 }, dpi = 192, wine = true });
 e.cb.d3d_present();
 check(near(e.style.FontScaleDpi, 2), 'Wine with 192 dpi set: 2');
@@ -283,14 +285,14 @@ check(tostring(e.printed[#e.printed]):find('Text only', 1, true) ~= nil, 'no Sca
 -- 7. /imguiscale starts with the build running and when it loaded (a check of a fix is of the build that has it):
 -- the version is addon.version (install.ps1 stamps the build's into the installed copy), the time the load's
 local real_date = os.date;
-os.date = function (f, ...) if (f == '%H:%M:%S') then return '10:41:07'; end return real_date(f, ...); end
+os.date = function (f, ...) if (f == '%H:%M') then return '10:41'; end return real_date(f, ...); end
 e = load_addon();
-os.date = function (f, ...) if (f == '%H:%M:%S') then return '11:59:59'; end return real_date(f, ...); end
+os.date = function (f, ...) if (f == '%H:%M') then return '11:59'; end return real_date(f, ...); end
 addon.version = '1.5.1.6';   -- (as install.ps1's stamp leaves it)
 e.cmd('/imguiscale');
 os.date = real_date;
-check(e.printed[#e.printed - 1] == 'imguiscale: imguiscale 1.5.1.6 running, loaded at 10:41:07.', 'status: the build and its load time first');
-check(tostring(e.printed[#e.printed]):find('imguiscale: Scale: 2.5.', 1, true) == 1, 'status: then the scale');
+check(e.printed[#e.printed - 1] == 'imguiscale: 1.5.1.6, loaded at 10:41.', 'status: the build and its load time first: ' .. tostring(e.printed[#e.printed - 1]));
+check(e.printed[#e.printed] == 'imguiscale: Size: 2.5.', 'status: then the size, no hint: ' .. tostring(e.printed[#e.printed]));
 local n = #e.printed;
 e.cmd('/imguiscale 2'); e.cmd('/imguiscale nonsense');
 check(#e.printed == n + 2, 'a size set, or a mistyped word: no build line');
@@ -305,7 +307,11 @@ for _, c in ipairs({ '/imguiscale', '/imguiscale status' }) do
     check(#e.printed >= 2 and #e.printed <= 6 and not table.concat(e.printed):find(' saved, system ', 1, true), c .. ': short, the report\'s line left out: ' .. table.concat(e.printed, ' / '));
 end
 e.printed = {}; e.cmd('/imguiscale status all');
-check(e.printed[1]:find('running, loaded at', 1, true) and table.concat(e.printed, '\n'):find('scale 2.50 now, none saved, system none', 1, true), 'status all: the report\'s line too: ' .. table.concat(e.printed, ' / '));
+check(e.printed[1]:find(', loaded at', 1, true) and table.concat(e.printed, '\n'):find('size: 2.5 now, none saved, system none', 1, true), 'status all: the report\'s line too: ' .. table.concat(e.printed, ' / '));
+for _, c in ipairs({ '/imguiscale status al', '/imguiscale status 2' }) do
+    e.printed = {}; e.cmd(c);
+    check(#e.printed == 1 and e.printed[1] == 'imguiscale: /imguiscale status takes all, or nothing.', c .. ': refused: ' .. table.concat(e.printed, ' / '));
+end
 for _, c in ipairs({ '/imguiscale help', '/imguiscale nonsense' }) do
     e.printed = {}; e.cmd(c);
     check(#e.printed == 1 and #e.printed[1] < 160 and e.printed[1]:find('Every command is in the README\'s Commands.', 1, true), c .. ': one short line: ' .. table.concat(e.printed, ' / '));
