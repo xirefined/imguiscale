@@ -4,29 +4,18 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it is
 
-imguiscale, of the xirefined suite, for Ashita v4. How it works and where each part lives: the Map in
-[TECHNICAL.md](TECHNICAL.md). **No game file is changed.**
+imguiscale, of the xirefined suite, for Ashita v4. How it works and where each part lives: the Map in [TECHNICAL.md](TECHNICAL.md). **No game file is changed.**
 
-The suite's shared files (TECHNICAL.md's Invariants list them: `xireport.lua`, `xiupdate.lua`, `xiver.py` and others,
-and the workflows) are changed only in xihdui, then copied here by `python tools/suite.py sync` there.
+The suite's shared files (TECHNICAL.md's Invariants list them: `xireport.lua`, `xiupdate.lua`, `xiver.py` and others, and the workflows) are changed only in xihdui, then copied here by `python tools/suite.py sync` there.
 
 ## Making a change
 
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
-   - **Facts about Ashita and ImGui come from measuring them, never a guess:** which thread runs a callback, which
-     style fields this Ashita's ImGui has and what `ScaleAllSizes` does to them, what DPI Windows or Wine reports, what
-     a value does across a reload or a screen change. Measure them (`/imguiscale report`, a log of the value each frame
-     on the test server) before building on them, and say where each came from. Not measurable yet? Say so and measure
-     first; don't ship a guess as a fact.
-   - **A picture or measurement of a fix is of the build that has it:** `/imguiscale` starts with the build running and
-     when it loaded. Reload after installing (`/addon reload imguiscale`), and check that line before asking anyone to
-     look.
-4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (`- For contributors:`
-   for lines only contributors care about). Never edit `CHANGELOG.md` or `addon.version`: a release writes them. A
-   build's version (1.5.0.7) comes from git when it is installed, never a commit. A release is made only when the
-   maintainer asks, on GitHub (CONTRIBUTING.md, "Releases").
+   - **Facts about Ashita and ImGui come from measuring them, never a guess:** which thread runs a callback, which style fields this Ashita's ImGui has and what `ScaleAllSizes` does to them, what DPI Windows or Wine reports, what a value does across a reload or a screen change. Measure them (`/imguiscale report`, a log of the value each frame on the test server) before building on them, and say where each came from. Not measurable yet? Say so and measure first; don't ship a guess as a fact.
+   - **A picture or measurement of a fix is of the build that has it:** `/imguiscale` starts with the build running and when it loaded. Reload after installing (`/addon reload imguiscale`), and check that line before asking anyone to look.
+4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (`- For contributors:` for lines only contributors care about). Never edit `CHANGELOG.md` or `addon.version`: a release writes them. A build's version (1.5.0.7) comes from git when it is installed, never a commit. A release is made only when the maintainer asks, on GitHub (CONTRIBUTING.md, "Releases").
 
 ## Checks
 
@@ -37,21 +26,18 @@ and the workflows) are changed only in xihdui, then copied here by `python tools
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | anyone |
 | A syntax check, then copies the addon to Ashita, marked with the build's version | `tools\install.ps1` | anyone with Ashita |
 
-GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request (refusing game files and built
-files), and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
+GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request (refusing game files and built files), and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
 
 ## Rules specific to imguiscale
 
 - Sizes are always scaled from a copy of the originals, never from the last scaled ones (they drift).
 - A scale is checked before it is used (a number, finite, in range). Unloading puts everything back.
-- xihdui's settings can set it (`Ashita windows`): what it reads and writes there is a contract between the two
-  (TECHNICAL.md, "With xihdui"). A new option of imguiscale's gets a matching control there.
+- xihdui's settings can set it (`Ashita windows`): what it reads and writes there is a contract between the two (TECHNICAL.md, "With xihdui"). A new option of imguiscale's gets a matching control there.
 - It has no short command.
 
 ## Docs: part of every change
 
-A change isn't done until every doc that states what it changed says the new thing. The docs are public: short
-sentences, "you", plain words, and no one's name, path or PC; "the maintainer" where a role is needed.
+A change isn't done until every doc that states what it changed says the new thing. The docs are public: short sentences, "you", plain words, and no one's name, path or PC; "the maintainer" where a role is needed.
 
 | When you change | Also update |
 |---|---|
@@ -63,13 +49,9 @@ sentences, "you", plain words, and no one's name, path or PC; "the maintainer" w
 | How it works (threads, hooks, the game's code) | TECHNICAL.md, and its Invariants if one changes |
 | Something only on Ashita, or only on Windower | say which, wherever the fact is stated |
 
-Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every
-hit. Then say in your report which docs you changed, or why none needed it.
+Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every hit. Then say in your report which docs you changed, or why none needed it.
 
-`python3 tools/docscheck.py` checks what a script can: every relative link and #anchor, every command the code
-answers named in the docs and every documented command still in the code. `tools/ci.sh` runs it
-on every pull request, and `.claude/settings.json` runs it when Claude Code stops, after a change: it hands back any
-fault once. A command left out of the docs on purpose goes in its `undocumented` list, with why.
+`python3 tools/docscheck.py` checks what a script can: every relative link and #anchor, every command the code answers named in the docs and every documented command still in the code. `tools/ci.sh` runs it on every pull request, and `.claude/settings.json` runs it when Claude Code stops, after a change: it hands back any fault once. A command left out of the docs on purpose goes in its `undocumented` list, with why.
 
 ## Never
 
@@ -87,5 +69,4 @@ fault once. A command left out of the docs on purpose goes in its `undocumented`
 
 ## Committing
 
-Use your own name, and say in the pull request if AI wrote the code and that it was run. A commit made by an assistant names the
-assistant as author and committer.
+Use your own name, and say in the pull request if AI wrote the code and that it was run. A commit made by an assistant names the assistant as author and committer.
