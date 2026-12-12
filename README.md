@@ -139,7 +139,7 @@ git checkout v<version>
 bash tools/release.sh       # checks and tests, packs build/release/imguiscale-<version>.zip
 ```
 
-The packer refuses a checkout between releases. `bash tools/ci.sh` runs the tests alone, and none needs the game. GitHub builds each release's zip the same way from its tag. More in [TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
+The packer refuses a checkout between releases. `bash tools/ci.sh` runs every check that needs no game. GitHub builds each release's zip the same way from its tag. More in [TECHNICAL.md](TECHNICAL.md#build-and-install-from-source).
 
 ## Contributing
 

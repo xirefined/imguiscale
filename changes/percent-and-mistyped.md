@@ -1,2 +1,2 @@
 - `/imguiscale 125%` sets 1.25: a size can be typed as a percent, as Windows says it.
-- A word `/imguiscale` doesn't know is named ("Sytem" is not a size or command) before the usage, instead of the usage alone.
+- A word `/imguiscale` doesn't know is named ("Sytem" is not a size or command), with the main commands.

@@ -19,6 +19,8 @@ if (-not $Version) {
     $Version = "$(python -I $xiver build)".Trim()
     if ($LASTEXITCODE -or -not $Version) { throw 'tools\xiver.py build failed (Python 3 and git needed)' }
 }
+wsl -e luajit -v | Out-Null
+if ($LASTEXITCODE) { throw 'luajit not found in WSL (sudo apt install luajit)' }
 Push-Location "$root\addon\imguiscale"
 try {
     foreach ($f in 'imguiscale.lua', 'xiupdate.lua', 'xireport.lua') {
@@ -30,6 +32,8 @@ Push-Location "$root\tests"
 try {
     wsl -e luajit test_xireport.lua | Out-Null
     if ($LASTEXITCODE) { throw 'report test failed (tests\test_xireport.lua)' }
+    wsl -e luajit test_imguiscale.lua | Out-Null
+    if ($LASTEXITCODE) { throw 'addon test failed (tests\test_imguiscale.lua)' }
 } finally { Pop-Location }
 $dest = Join-Path $Ashita 'addons\imguiscale'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
