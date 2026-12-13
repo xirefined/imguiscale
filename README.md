@@ -34,6 +34,7 @@ It has been tested on Windows with Ashita, at 16:9 (2560x1440 and 3840x2160), an
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/). imguiscale is Ashita only.
+- Not needed with [VanaCore](https://github.com/CatsAndBoats/VanaCore), which sizes its own windows to your screen and scales any addon's window in /vana, under Addons > Layout. Under VanaCore, imguiscale stays off by itself.
 - Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk. Private servers have their own rules for addons, so check yours first.
 
 ## Install
@@ -107,8 +108,6 @@ lua load ximap
 lua load xikeys
 ```
 <!-- /xirefined:load -->
-
-Under [VanaCore](https://github.com/CatsAndBoats/VanaCore), imguiscale stays off. VanaCore sizes its own windows from your screen, and scales any addon's window for you in /vana, under Addons > Layout.
 
 With [xihdui](https://github.com/xirefined/xihdui), its Settings window sets imguiscale's size too, with a slider and a System button under Ashita windows.
 
