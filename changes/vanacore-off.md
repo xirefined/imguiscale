@@ -1,0 +1,1 @@
+- Under VanaCore, imguiscale now stays off. VanaCore sizes its own windows and scales any addon's window in /vana, under Addons > Layout, and imguiscale's size on top of that broke the layout of /vana's settings window.

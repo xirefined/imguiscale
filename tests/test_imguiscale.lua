@@ -63,6 +63,7 @@ local function load_addon(opts)
     _G.addon = { path = './' };
     _G.ashita = { events = { register = function (ev, _, fn) env.cb[ev] = fn; end, }, };
     _G.print = function (m) env.printed[#env.printed + 1] = m; end
+    _G.vana = opts.vana and {} or nil   -- (VanaCore's addons' table: imguiscale stays off there)
     local f = assert(loadfile('../addon/imguiscale/imguiscale.lua'));
     f();
     -- Ashita runs load and commands on another thread than the one drawing: the style may change only in d3d_present,
@@ -316,6 +317,25 @@ for _, c in ipairs({ '/imguiscale help', '/imguiscale nonsense' }) do
     e.printed = {}; e.cmd(c);
     check(#e.printed == 1 and #e.printed[1] < 160 and e.printed[1]:find('Every command is in the README\'s Commands.', 1, true), c .. ': one short line: ' .. table.concat(e.printed, ' / '));
 end
+
+-- 9. under VanaCore: the style is never touched (its /vana window sizes itself), one line at load says so, the status
+-- says why, and a size, a step or system changes nothing and says why; the report says it's off
+e = load_addon({ vana = true, display = { 3840, 2160 }, dpi = 240 });
+local before = snap(e.style);
+check(#e.printed == 1 and e.printed[1] == 'imguiscale: ' .. addon.version .. ' off under VanaCore. /imguiscale for why.', 'VanaCore: one line at load: ' .. table.concat(e.printed, ' / '));
+for _, c in ipairs({ '/imguiscale 2', '/imguiscale +', '/imguiscale -', '/imguiscale reset', '/imguiscale system', '/imguiscale 125%' }) do
+    e.printed = {}; e.cmd(c);
+    check(#e.printed == 1 and e.printed[1]:find('Off: VanaCore sizes its own windows', 1, true), 'VanaCore: ' .. c .. ' says it is off: ' .. table.concat(e.printed, ' / '));
+end
+check(snap(e.style) == before, 'VanaCore: the style is never changed');
+check(e.saved == 0 or e.settings.scales['3840x2160'] == nil, 'VanaCore: no size kept for the screen');
+e.printed = {}; e.cmd('/imguiscale');
+check(#e.printed == 2 and e.printed[2]:find('Addons > Layout', 1, true), 'VanaCore: the status says why: ' .. table.concat(e.printed, ' / '));
+e.printed = {}; e.cmd('/imguiscale report');
+check(e.report ~= nil and e.report[2] == 'off: under VanaCore', 'VanaCore: the report says it is off');
+e.cb.unload();
+check(snap(e.style) == before, 'VanaCore: the unload changes nothing');
+_G.vana = nil;
 
 io.write(('imguiscale: %d checks, %d failed\n'):format(checks, fails));
 os.exit(fails == 0 and 0 or 1);

@@ -21,6 +21,9 @@
 * Where no scale is set yet, it starts at the system's own display scale for the game window (Windows' display
 * setting: 125% is 1.25; under Wine, on macOS or Linux, Wine's dpi when it is set), else one from the screen's
 * height: 2.5 on a 4K screen (2160 high), as much smaller or bigger as the screen is, never under 1.
+*
+* Under VanaCore it stays off: VanaCore sizes its own windows (/vana) from the screen and scales any addon's window
+* itself (/vana, Addons > Layout); a font scale on top doubled /vana's text inside its fixed layout.
 --]]
 
 addon.name      = 'imguiscale';
@@ -49,6 +52,13 @@ local FOLLOW_FRAMES = 60;   -- (following the system: its scale looked at again 
 for _, d in ipairs({ 'uint32_t GetDpiForWindow(void* hwnd);', 'void* GetModuleHandleA(const char* name);',
                      'void* GetProcAddress(void* mod, const char* name);', }) do pcall(ffi.cdef, d); end
 local state = T{ settings = nil, screen = nil, applied = 1.0, font = nil, sizes = true, base = nil, };
+
+-- VanaCore (its own Ashita layer: its addons' `vana` table is there). Its /vana window sizes its text and spacing
+-- itself, from the screen's height (draw.lua's S() and PushFont at a size), and lays it out in those pixels: ImGui's
+-- font scale multiplies its text again and it no longer fits. VanaCore scales an addon's window by drawing it bigger
+-- (Addons > Layout), so imguiscale leaves ImGui's style alone there.
+local vanacore = rawget(_G, 'vana') ~= nil;
+local OFF = 'Off: VanaCore sizes its own windows, and scales any addon\'s window in /vana, Addons > Layout.';
 
 -- The ImGuiStyle sizes ScaleAllSizes touches, across ImGui versions; ones this binding lacks are skipped. _MainScale
 -- (ImGui 1.92) is not a size, but ScaleAllSizes multiplies it too: copied and put back with the sizes, it says the
@@ -115,6 +125,7 @@ end
 -- other addons push style values while they draw their windows (a copy taken then would keep a pushed value as the
 -- original; a restore then would be undone by their pop). In d3d_present no other addon is in the middle of a window.
 local function write(f)
+    if (vanacore) then return; end
     if (state.font == nil) then state.font = font_target(); end
     if (state.font) then pcall(state.font.set, state.font.base * f); end
     if (state.base == nil) then state.base = copy_sizes(); end
@@ -261,7 +272,9 @@ ashita.events.register('load', 'load_cb', function ()
     state.settings = settings.load(defaults);
     apply(last_scale(state.settings));
     state.loaded_at = os.date('%H:%M');
-    say(('%s on. /imguiscale for its status.'):fmt(addon.version));   -- (the one line at load)
+    -- (the one line at load)
+    say(vanacore and ('%s off under VanaCore. /imguiscale for why.'):fmt(addon.version)
+        or ('%s on. /imguiscale for its status.'):fmt(addon.version));
 end);
 
 -- The one write off the drawing thread: no frame comes after an unload. Only if the style was ever changed.
@@ -277,7 +290,8 @@ local function report_lines()
     local l = { ('size: %s now, %s saved, system %s%s%s'):fmt(num(state.applied),
         saved == SYSTEM and 'system' or (saved and num(saved)) or 'none', sys and num(sys) or 'none',
         state.follow and ', following the system' or '', on_wine() and ', under Wine' or '') };
-    if (not state.sizes) then l[2] = 'scaled: text only, this Ashita has no ScaleAllSizes';
+    if (vanacore) then l[2] = 'off: under VanaCore';
+    elseif (not state.sizes) then l[2] = 'scaled: text only, this Ashita has no ScaleAllSizes';
     elseif (state.font == false) then l[2] = 'scaled: sizes only, no font scale found in this ImGui'; end
     return l;
 end
@@ -294,6 +308,11 @@ end
 local function status(all)
     -- (the build running, and since when: a picture or measurement checked against a change is of the build that has it)
     say(('%s, loaded at %s.'):fmt(addon.version, state.loaded_at or '?'));
+    if (vanacore) then
+        say(OFF);
+        if (all) then for _, l in ipairs(report_lines()) do say(l); end end
+        return;
+    end
     say(('Size: %s%s.'):fmt(num(state.applied), state.follow and (', from ' .. from()) or ''));
     if (not state.sizes) then say('Text only. This Ashita can\'t scale the spacing.');
     elseif (state.font == false) then say('Spacing only. This ImGui has no font scale.'); end
@@ -323,6 +342,10 @@ ashita.events.register('command', 'command_cb', function (e)
         return;
     end
     if (a == 'help') then help(); return; end
+    if (vanacore) then   -- (a size, a step, reset, system, or a mistyped word: none changes anything here)
+        say(OFF);
+        return;
+    end
     local n;
     if (a == 'reset') then n = 1.0;
     elseif (a == '+') then n = valid(state.applied + 0.25);

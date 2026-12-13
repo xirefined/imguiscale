@@ -108,6 +108,8 @@ lua load xikeys
 ```
 <!-- /xirefined:load -->
 
+Under [VanaCore](https://github.com/CatsAndBoats/VanaCore), imguiscale stays off. VanaCore sizes its own windows from your screen, and scales any addon's window for you in /vana, under Addons > Layout.
+
 With [xihdui](https://github.com/xirefined/xihdui), its Settings window sets imguiscale's size too, with a slider and a System button under Ashita windows.
 
 imguistyle, the addon that comes with Ashita for changing ImGui's look by hand, works beside it. Its colours are kept, but sizes you set in it (padding, spacing, rounding) are replaced the next time imguiscale's size changes. The same goes for any addon that changes ImGui's sizes.
@@ -120,6 +122,7 @@ imguistyle, the addon that comes with Ashita for changing ImGui's look by hand, 
 | **"Text only. This Ashita can't scale the spacing."** | Your Ashita lets addons scale ImGui's text but not its spacing (`ScaleAllSizes`), so only the text grows. imguiscale can't change that. |
 | **"Couldn't follow the system: Wine's dpi is the default 96."** | Set Wine's dpi in winecfg > Graphics, or choose a size with `/imguiscale <n>`. |
 | **"Couldn't follow the system: it reports no display scale here."** | Choose a size with `/imguiscale <n>`. Windows older than 10 version 1607 reports no scale. |
+| **"Off: VanaCore sizes its own windows, and scales any addon's window in /vana, Addons > Layout."** | You're playing through VanaCore, so imguiscale leaves the windows alone. Set each addon window's size in /vana, under Addons > Layout. |
 | The windows change size when you move the game to another monitor | imguiscale is following your system's display scale. Type a size, such as `/imguiscale 2`, to keep one. |
 
 To report a problem, type `/imguiscale report` and open a [new issue](https://github.com/xirefined/imguiscale/issues/new/choose). The report is on your clipboard, so paste it in. It's also saved in `addons\imguiscale\report.txt`. It holds the versions, the size you use and the addons loaded, and no paths or names.
