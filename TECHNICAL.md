@@ -33,7 +33,7 @@ How it scales, and how to build and release it. For installing and using imguisc
 - **Invariant:** every size is scaled from the copy taken at the first write, never from what the style holds now. `write()` puts the copy back, then scales it once.
 - **Invariant:** imguiscale has no DLL and reads no game memory. It changes only ImGui's style and IO. From Windows, `imguiscale.lua` asks only the game window's DPI, and whether `ntdll.dll` has `wine_get_version` (the suite's `xireport.lua` and `xiupdate.lua` ask more, for a report and the update check).
 - **Invariant:** the repo's `imguiscale.lua` always holds the last release's version. `tools/install.ps1` stamps a build's version only into the installed copy, and a pull request that sets the version is refused.
-- **Invariant:** the suite's shared files are changed only in xihdui, whose `tools/suite.py` copies them here. They are `addon/imguiscale/xiupdate.lua`, `addon/imguiscale/xireport.lua`, `tests/lua51_check.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py`, `tools/docscheck.py` and the three workflows.
+- **Invariant:** the suite's shared files are changed only in xihdui, whose `tools/suite.py` copies them here. They are `addon/imguiscale/xiupdate.lua`, `addon/imguiscale/xireport.lua`, `tests/lua51_check.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py`, `tools/docscheck.py`, `docs/ai.md` and the three workflows.
 
 ## How it scales
 

@@ -31,6 +31,8 @@ imguiscale makes them bigger. Text and spacing grow together, so each window kee
 
 It has been tested on Windows with Ashita, at 16:9 (2560x1440 and 3840x2160), and in a window at 4:3 and 21:9. Not tested yet: Linux or Wine, and moving the game between monitors with different display scales.
 
+The code is written by AI (Claude, by Anthropic). The maintainer decides what gets made and what ships. Changes are tested before they ship, and what hasn't been tested yet is listed above. [How AI is used and tested](docs/ai.md)
+
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/). imguiscale is Ashita only.
@@ -149,4 +151,4 @@ Bug reports and pull requests go to the [repository](https://github.com/xirefine
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. How it works and how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). The code is written by AI (Claude, by Anthropic). How it works and how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

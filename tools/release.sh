@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs imguiscale's release, as made by the "prepare release" workflow (CONTRIBUTING.md, "Releases"), as
 # build/release/imguiscale-<version>.zip: addons/imguiscale/ imguiscale.lua, xiupdate.lua, xireport.lua, LICENSE,
-# README.md, TECHNICAL.md, CHANGELOG.md. Extracted into an Ashita v4 folder, it lands in addons\imguiscale. Refused
+# README.md, TECHNICAL.md, CHANGELOG.md, docs/ai.md. Extracted into an Ashita v4 folder, it lands in addons\imguiscale. Refused
 # unless the checkout is a release as made (tools/xiver.py packable: nothing waiting in changes/, the changelog's
 # newest section the version). Also writes build/release/notes.md, the release's CHANGELOG section. The Lua's syntax
 # and the tests are checked first.
@@ -35,7 +35,7 @@ mkdir -p "$root/build/release"
 import sys, zipfile
 root, ver = sys.argv[1:]
 files = [(f'addon/imguiscale/{f}', f) for f in ('imguiscale.lua', 'xiupdate.lua', 'xireport.lua')]
-files += [(f, f) for f in ('LICENSE', 'README.md', 'TECHNICAL.md', 'CHANGELOG.md')]
+files += [(f, f) for f in ('LICENSE', 'README.md', 'TECHNICAL.md', 'CHANGELOG.md', 'docs/ai.md')]
 with zipfile.ZipFile(f'{root}/build/release/imguiscale-{ver}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for src, name in files:
         z.write(f'{root}/{src}', f'addons/imguiscale/{name}')
